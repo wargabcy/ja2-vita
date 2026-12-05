@@ -30,7 +30,9 @@ pub extern "C" fn TempDir_create() -> *mut TempDir {
             .map_err(|e| e.to_string())
             .and_then(|v| builder.tempdir_in(v).map_err(|e| e.to_string()))
     };
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "vita")]
+    let tempdir = builder.tempdir_in(".").map_err(|e| e.to_string());
+    #[cfg(not(any(target_os = "android", target_os = "vita")))]
     let tempdir = builder.tempdir().map_err(|e| e.to_string());
 
     match tempdir {

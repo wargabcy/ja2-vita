@@ -154,7 +154,12 @@ impl Ja2Json {
 
     /// Ensures that the JSON configuration file exists and write a default one if it doesn't
     pub fn ensure_existence(&self) -> Result<(), Ja2JsonError> {
-        #[cfg(not(windows))]
+        #[cfg(target_os = "vita")]
+        static DEFAULT_JSON_CONTENT: &str = r##"{
+            "game_dir": "ux0:data/ja2",
+            "res": "960x544"
+        }"##;
+        #[cfg(not(any(windows, target_os = "vita")))]
         static DEFAULT_JSON_CONTENT: &str = r##"{
             // Put the directory to your original ja2 installation into the line below.
             "game_dir": "/some/place/where/the/data/is"

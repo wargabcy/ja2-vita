@@ -231,7 +231,7 @@ pub fn free_space(path: &Path) -> io::Result<u64> {
         let mut data: libc::statvfs = unsafe { std::mem::zeroed() };
         let result = unsafe { libc::statvfs(bytes.as_ptr() as *const libc::c_char, &mut data) };
         return match result {
-            0 => Ok(u64::from(data.f_bfree) * data.f_bsize),
+            0 => Ok(u64::from(data.f_bfree) * data.f_bsize as u64),
             _ => Err(io::Error::last_os_error()),
         };
     }

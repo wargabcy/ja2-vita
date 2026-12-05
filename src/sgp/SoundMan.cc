@@ -27,6 +27,9 @@
 #include <stdexcept>
 #include <mutex>
 #include <condition_variable>
+#ifdef __vita__
+#include <thread>
+#endif
 
 // Miniaudio includes needs some defines
 
@@ -38,6 +41,9 @@
 #define MA_NO_DEVICE_IO
 #define MA_NO_GENERATION
 #define MA_NO_ENCODING
+#ifdef __vita__
+#define MA_NO_RUNTIME_LINKING
+#endif
 #include <miniaudio.h>
 
 #undef STB_VORBIS_HEADER_ONLY
@@ -176,7 +182,11 @@ static SDL_AudioStream* gAudioStream = NULL;
 // thread that it needs to do some processing through the condition_variable
 // When the system needs to be shut down, fShutdownBufferServiceThread needs to be set to true and the buffer servicing thread
 // needs to be notified using the condition_variable
+#ifdef __vita__
+static std::thread *bufferServiceThread = NULL;
+#else
 SDL_Thread *bufferServiceThread = NULL;
+#endif
 std::mutex mutexBuffersNeedService;
 std::condition_variable conditionBuffersNeedService;
 BOOLEAN fBuffersNeedService = FALSE;
@@ -1010,7 +1020,11 @@ static BOOLEAN SoundInitHardware(void)
 
 		gTargetDecoderConfig = ma_decoder_config_init(SOUND_MA_SOUND_FORMAT, gTargetAudioSpec.channels, gTargetAudioSpec.freq);
 
+#ifdef __vita__
+		bufferServiceThread = new std::thread(SoundServiceBuffers, nullptr);
+#else
 		bufferServiceThread = SDL_CreateThread(SoundServiceBuffers, "SoundManBufferServiceThread", (void *)NULL);
+#endif
 		if (!bufferServiceThread) {
 			throw std::runtime_error(ST::format("SDL_CreateThread for SoundManBufferServiceThread returned error: {}", SDL_GetError()).c_str());
 		}
@@ -1037,8 +1051,15 @@ static void SoundShutdownHardware(void)
 			fShutdownBufferServiceThread = true;
 		}
 		conditionBuffersNeedService.notify_one();
+#ifdef __vita__
+		bufferServiceThread->join();
+		delete bufferServiceThread;
+		bufferServiceThread = NULL;
+		int returnValue = 0;
+#else
 		int returnValue = 1;
 		SDL_WaitThread(bufferServiceThread, &returnValue);
+#endif
 		if (returnValue != 0) {
 			SLOGE("SoundManBufferServiceThread exited with code: {}", returnValue);
 		}

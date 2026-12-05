@@ -121,8 +121,10 @@ pub struct Logger;
 impl Logger {
     /// Gets the path to the current
     pub fn get_log_file_path<P: AsRef<Path>>(log_file_name: P) -> PathBuf {
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "vita")))]
         let dir = std::env::temp_dir();
+        #[cfg(target_os = "vita")]
+        let dir = PathBuf::from("ux0:data/ja2");
         #[cfg(target_os = "android")]
         let dir = crate::android::get_android_cache_dir().expect("cache dir not found");
 

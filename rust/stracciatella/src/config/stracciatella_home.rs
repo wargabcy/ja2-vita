@@ -9,8 +9,10 @@ const STRACCIATELLA_HOME_DIR_NAME: &str = "JA2";
 #[cfg(not(windows))]
 /// Find ja2 stracciatella configuration directory inside the user's home directory or the android app dir
 pub fn find_stracciatella_home() -> Result<PathBuf, String> {
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "vita")))]
     let base = dirs::home_dir();
+    #[cfg(target_os = "vita")]
+    let base = Some(PathBuf::from("ux0:data/ja2"));
     #[cfg(target_os = "android")]
     let base = match crate::android::get_android_app_dir() {
         Ok(v) => Some(v),

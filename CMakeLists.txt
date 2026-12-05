@@ -438,3 +438,17 @@ add_custom_templated_target("uninstall")
 ## Rebuilding contributors.txt
 
 add_custom_templated_target("rebuild-contributors-list")
+
+if(VITA)
+    include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
+    target_sources(${JA2_BINARY} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaSettings.cc")
+    target_link_options(${JA2_BINARY} PRIVATE "-Wl,--whole-archive" "-lpthread" "-Wl,--no-whole-archive")
+    set(VITA_TITLEID "JAGA00002")
+    file(RELATIVE_PATH VITA_ASSETS_DIR "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+    set(VITA_PACK_VPK_FLAGS "-a ${VITA_ASSETS_DIR}/externalized=externalized -a ${VITA_ASSETS_DIR}/mods=mods")
+    vita_create_self(eboot.bin ${JA2_BINARY} UNSAFE)
+    vita_create_vpk(${JA2_BINARY}.vpk ${VITA_TITLEID} eboot.bin
+        VERSION "01.00"
+        NAME "JA2 Stracciatella"
+    )
+endif()

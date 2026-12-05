@@ -51,6 +51,16 @@ if (SCCACHE_PROGRAM)
         "RUSTC_WRAPPER=${SCCACHE_PROGRAM}"
     )
 endif()
+if (VITA)
+    string(MAKE_C_IDENTIFIER "${CARGO_BUILD_TARGET}" target_id)
+    list(APPEND CARGO_ENV
+        "RUSTUP_TOOLCHAIN=nightly"
+        "CARGO_UNSTABLE_BUILD_STD=std,panic_abort"
+        "CC_${target_id}=${CMAKE_C_COMPILER}"
+        "CXX_${target_id}=${CMAKE_CXX_COMPILER}"
+        "AR_${target_id}=${CMAKE_AR}"
+    )
+endif()
 if (MINGW OR ANDROID)
     string(MAKE_C_IDENTIFIER "CARGO_TARGET_${CARGO_BUILD_TARGET}_LINKER" var)
     string(TOUPPER "${var}" var)
@@ -117,6 +127,8 @@ if (UNIX AND NOT MINGW AND NOT ANDROID)
     endif()
 elseif(MINGW)
     set(ADDITIONAL_LIBS bcrypt ws2_32 shell32 advapi32 userenv gcc_eh pthread ntdll)
+elseif(VITA)
+    set(ADDITIONAL_LIBS pthread)
 elseif(MSVC)
     set(ADDITIONAL_LIBS bcrypt ws2_32 shell32 advapi32 userenv ntdll)
 else()
