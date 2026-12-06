@@ -33,4 +33,16 @@ private:
 	std::chrono::steady_clock::time_point start;
 };
 
+class VitaLargeReadTimer
+{
+public:
+	explicit VitaLargeReadTimer(size_t bytes);
+	~VitaLargeReadTimer();
+
+private:
+	size_t bytes;
+	std::chrono::steady_clock::time_point start;
+};
+
+void VitaProfile_Step(const char* label);
 void VitaProfile_FrameDone(std::chrono::steady_clock::time_point frameStart);

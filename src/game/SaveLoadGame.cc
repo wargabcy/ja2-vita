@@ -1,3 +1,9 @@
+#ifdef __vita__
+#include "../vita/VitaProfile.h"
+#define VITA_LOAD_STEP(label) VitaProfile_Step(label)
+#else
+#define VITA_LOAD_STEP(label)
+#endif
 #include "AI.h"
 #include "Ambient_Control.h"
 #include "Animated_ProgressBar.h"
@@ -643,6 +649,7 @@ void InitScriptingEngine();
 
 void LoadSavedGame(const ST::string &saveName)
 {
+	VITA_LOAD_STEP("start");
 	// Save the game before if we are in Dead is Dead Mode
 	if (gGameOptions.ubGameSaveMode == DIF_DEAD_IS_DEAD) {
 		// The previous options screen may be the main menu if we use quicksave/load
@@ -653,10 +660,12 @@ void LoadSavedGame(const ST::string &saveName)
 		DoDeadIsDeadSave();
 	}
 	TrashAllSoldiers();
+	VITA_LOAD_STEP("TrashAllSoldiers");
 	RemoveAllGroups();
 
 	// Empty the dialogue Queue cause someone could still have a quote in waiting
 	EmptyDialogueQueue();
+	VITA_LOAD_STEP("EmptyDialogueQueue");
 
 	// If there is someone talking, stop them
 	StopAnyCurrentlyTalkingSpeech();
@@ -679,14 +688,19 @@ void LoadSavedGame(const ST::string &saveName)
 	 * the player could theoretically enter that sector where it would be in a
 	 * pre-load state. */
 	TrashWorld();
+	VITA_LOAD_STEP("TrashWorld");
 
 	ResetGameStates();
+	VITA_LOAD_STEP("ResetGameStates");
 	InitScriptingEngine();
+	VITA_LOAD_STEP("InitScriptingEngine");
 
 	InitTacticalSave();
+	VITA_LOAD_STEP("InitTacticalSave");
 
 	// ATE: Added to empty dialogue q
 	EmptyDialogueQueue();
+	VITA_LOAD_STEP("EmptyDialogueQueue");
 
 	ST::string savegameFilename = GetSaveGamePath(saveName);
 	AutoSGPFile f(GCM->saveGameFiles()->openForReading(savegameFilename));
@@ -708,10 +722,12 @@ void LoadSavedGame(const ST::string &saveName)
 
 #if 0 // XXX was commented out
 	LoadGeneralInfo(f, version);
+	VITA_LOAD_STEP("LoadGeneralInfo");
 #endif
 
 	//Load the gtactical status structure plus the current sector x,y,z
 	LoadTacticalStatusFromSavedGame(f, stracLinuxFormat);
+	VITA_LOAD_STEP("LoadTacticalStatusFromSavedGame");
 
 	//This gets reset by the above function
 	gTacticalStatus.uiFlags |= LOADING_SAVED_GAME;
@@ -719,6 +735,7 @@ void LoadSavedGame(const ST::string &saveName)
 
 	//Load the game clock ingo
 	LoadGameClock(f);
+	VITA_LOAD_STEP("LoadGameClock");
 
 	//if we are suppose to use the alternate sector
 	if (SaveGameHeader.fAlternateSector)
@@ -769,63 +786,83 @@ void LoadSavedGame(const ST::string &saveName)
 
 	BAR(1, "Strategic Events...");
 	LoadStrategicEventsFromSavedGame(f);
+	VITA_LOAD_STEP("LoadStrategicEventsFromSavedGame");
 
 	BAR(0, "Laptop Info");
 	LoadLaptopInfoFromSavedGame(f);
+	VITA_LOAD_STEP("LoadLaptopInfoFromSavedGame");
 
 	BAR(0, "Merc Profiles...");
 	LoadSavedMercProfiles(f, version, stracLinuxFormat);
+	VITA_LOAD_STEP("LoadSavedMercProfiles");
 
 	BAR(30, "Soldier Structure...");
 	LoadSoldierStructure(f, version, stracLinuxFormat);
+	VITA_LOAD_STEP("LoadSoldierStructure");
 
 	BAR(1, "Finances Data File...");
 	LoadFilesFromSavedGame(FINANCES_DATA_FILE, f);
+	VITA_LOAD_STEP("LoadFilesFromSavedGame");
 
 	BAR(1, "History File...");
 	LoadFilesFromSavedGame(HISTORY_DATA_FILE, f);
+	VITA_LOAD_STEP("LoadFilesFromSavedGame");
 
 	BAR(1, "The Laptop FILES file...");
 	LoadFilesFromSavedGame(FILES_DATA_FILE, f);
+	VITA_LOAD_STEP("LoadFilesFromSavedGame");
 
 	BAR(1, "Email...");
 	LoadEmailFromSavedGame(f);
+	VITA_LOAD_STEP("LoadEmailFromSavedGame");
 
 	BAR(1, "Strategic Information...");
 	LoadStrategicInfoFromSavedFile(f);
+	VITA_LOAD_STEP("LoadStrategicInfoFromSavedFile");
 
 	BAR(1, "UnderGround Information...");
 	LoadUnderGroundSectorInfoFromSavedGame(f);
+	VITA_LOAD_STEP("LoadUnderGroundSectorInfoFromSavedGame");
 
 	BAR(1, "Squad Info...");
 	LoadSquadInfoFromSavedGameFile(f, version);
+	VITA_LOAD_STEP("LoadSquadInfoFromSavedGameFile");
 
 	BAR(1, "Strategic Movement Groups...");
 	LoadStrategicMovementGroupsFromSavedGameFile(f);
+	VITA_LOAD_STEP("LoadStrategicMovementGroupsFromSavedGameFile");
 
 	BAR(30, "All the Map Temp files...");
 	LoadMapTempFilesFromSavedGameFile(f, version);
+	VITA_LOAD_STEP("LoadMapTempFilesFromSavedGameFile");
 
 	BAR(1, "Quest Info...");
 	LoadQuestInfoFromSavedGameFile(f);
+	VITA_LOAD_STEP("LoadQuestInfoFromSavedGameFile");
 
 	BAR(1, "OppList Info...");
 	LoadOppListInfoFromSavedGame(f);
+	VITA_LOAD_STEP("LoadOppListInfoFromSavedGame");
 
 	BAR(1, "MapScreen Messages...");
 	LoadMapScreenMessagesFromSaveGameFile(f, stracLinuxFormat);
+	VITA_LOAD_STEP("LoadMapScreenMessagesFromSaveGameFile");
 
 	BAR(1, "NPC Info...");
 	LoadNPCInfoFromSavedGameFile(f, version);
+	VITA_LOAD_STEP("LoadNPCInfoFromSavedGameFile");
 
 	BAR(1, "KeyTable...");
 	LoadKeyTableFromSaveedGameFile(f);
+	VITA_LOAD_STEP("LoadKeyTableFromSaveedGameFile");
 
 	BAR(1, "Npc Temp Quote File...");
 	LoadTempNpcQuoteArrayToSaveGameFile(f);
+	VITA_LOAD_STEP("LoadTempNpcQuoteArrayToSaveGameFile");
 
 	BAR(0, "PreGenerated Random Files...");
 	LoadPreRandomNumbersFromSaveGameFile(f);
+	VITA_LOAD_STEP("LoadPreRandomNumbersFromSaveGameFile");
 
 	BAR(0, "Smoke Effect Structures...");
 	// No longer need to load smoke effects.  They are now in temp files
@@ -833,12 +870,15 @@ void LoadSavedGame(const ST::string &saveName)
 
 	BAR(1, "Arms Dealers Inventory...");
 	LoadArmsDealerInventoryFromSavedGameFile(f, version);
+	VITA_LOAD_STEP("LoadArmsDealerInventoryFromSavedGameFile");
 
 	BAR(0, "Misc info...");
 	LoadGeneralInfo(f, version);
+	VITA_LOAD_STEP("LoadGeneralInfo");
 
 	BAR(1, "Mine Status...");
 	LoadMineStatusFromSavedGameFile(f);
+	VITA_LOAD_STEP("LoadMineStatusFromSavedGameFile");
 
 	BAR(0, "Town Loyalty...");
 	if (version	>= 21)
@@ -998,6 +1038,7 @@ void LoadSavedGame(const ST::string &saveName)
 
 	// ATE: Patch? Patch up groups (will only do for old saves)
 	UpdatePersistantGroupsFromOldSave(version);
+	VITA_LOAD_STEP("UpdatePersistantGroupsFromOldSave");
 
 	if (version	<= 40)
 	{ /* Cancel all pending purchase orders for BobbyRay's.  Starting with version
@@ -1031,9 +1072,11 @@ void LoadSavedGame(const ST::string &saveName)
 	BAR(1, "Final Checks...");
 
 	InitAI();
+	VITA_LOAD_STEP("InitAI");
 
 	// Update the mercs in the sector with the new soldier info
 	UpdateMercsInSector();
+	VITA_LOAD_STEP("UpdateMercsInSector");
 
 	PostSchedules();
 
@@ -1172,6 +1215,7 @@ void LoadSavedGame(const ST::string &saveName)
 
 	// reset once-per-convo records for everyone in the loaded sector
 	ResetOncePerConvoRecordsForAllNPCsInLoadedSector();
+	VITA_LOAD_STEP("ResetOncePerConvoRecordsForAllNPCsInLoadedSector");
 
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))
 	{ /* Fix lingering attack busy count problem on loading saved game by
@@ -1195,6 +1239,7 @@ void LoadSavedGame(const ST::string &saveName)
 	CallAvailableTeamEnemiesToAmbush(gMapInformation.sCenterGridNo);
 
 	OnGameLoaded();
+	VITA_LOAD_STEP("end");
 }
 
 

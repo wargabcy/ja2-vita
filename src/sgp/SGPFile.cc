@@ -111,7 +111,7 @@ SGPFile* SGPFile::openInVfs(Vfs* vfs, const ST::string& filename) {
 void SGPFile::read(void *const pDest, size_t const uiBytesToRead)
 {
 #ifdef __vita__
-    VitaFileTimer timer(VitaFileOp::Read, name, uiBytesToRead);
+    VitaLargeReadTimer largeReadTimer(uiBytesToRead);
 #endif
     bool success = File_readExact(this->file, reinterpret_cast<uint8_t *>(pDest), uiBytesToRead);
 

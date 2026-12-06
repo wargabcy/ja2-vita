@@ -1,3 +1,4 @@
+#include <psp2/power.h>
 #include <unistd.h>
 
 extern "C" {
@@ -10,5 +11,13 @@ namespace {
 [[gnu::constructor]] void UseGameDataDirAsWorkingDir()
 {
 	chdir("ux0:data/ja2");
+}
+
+[[gnu::constructor]] void UseMaximumClocks()
+{
+	scePowerSetArmClockFrequency(444);
+	scePowerSetBusClockFrequency(222);
+	scePowerSetGpuClockFrequency(222);
+	scePowerSetGpuXbarClockFrequency(166);
 }
 }

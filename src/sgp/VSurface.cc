@@ -8,6 +8,7 @@
 #include <string_theory/format>
 #include <string_theory/string>
 
+#include <cmath>
 #include <stdexcept>
 
 extern SGPVSurface* gpVSurfaceHead;
@@ -188,6 +189,14 @@ void SGPVSurface::ShadowRectUsingLowPercentTable(INT32 const x1, INT32 const y1,
 	// 0.8 is the factor that was used to compute the IntensityTable in vanilla.
 	InternalShadowVideoSurfaceRect(surface_.get(), x1, y1, x2, y2, 0.80f);
 }
+
+#ifdef __vita__
+void SGPVSurface::ShadowRectUsingLowPercentTableRepeatedly(INT32 const x1, INT32 const y1, INT32 const x2, INT32 const y2, int const times)
+{
+	if (times <= 0) return;
+	InternalShadowVideoSurfaceRect(surface_.get(), x1, y1, x2, y2, std::pow(0.80f, times));
+}
+#endif
 
 
 SGPVSurface* AddVideoSurfaceFromFile(const char* const Filename)

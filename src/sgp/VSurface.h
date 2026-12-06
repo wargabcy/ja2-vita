@@ -45,6 +45,9 @@ class SGPVSurface
 
 		void ShadowRect(INT32 x1, INT32 y1, INT32 x2, INT32 y2);
 		void ShadowRectUsingLowPercentTable(INT32 x1, INT32 y1, INT32 x2, INT32 y2);
+#ifdef __vita__
+		void ShadowRectUsingLowPercentTableRepeatedly(INT32 x1, INT32 y1, INT32 x2, INT32 y2, int times);
+#endif
 
 		/* Allow read access to the underlying SDL_Surface */
 		SDL_Surface const& GetSDLSurface() const noexcept { return *surface_; }

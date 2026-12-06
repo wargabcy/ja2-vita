@@ -240,15 +240,19 @@ static void FadeFrameBufferRealFade(void)
 
 static void FadeInFrameBufferRealFade(void)
 {
-	INT32 cnt;
+	[[maybe_unused]] INT32 cnt;
 
 	if ( gsFadeRealCount != gsFadeCount )
 	{
 
+#ifdef __vita__
+		FRAME_BUFFER->ShadowRectUsingLowPercentTableRepeatedly(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, gsFadeLimit - gsFadeCount);
+#else
 		for ( cnt = 0; cnt < ( gsFadeLimit - gsFadeCount ); cnt++ )
 		{
 			FRAME_BUFFER->ShadowRectUsingLowPercentTable(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 		}
+#endif
 
 		RefreshScreen();
 

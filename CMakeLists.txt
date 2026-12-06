@@ -458,6 +458,6 @@ if(VITA)
     vita_create_self(eboot.bin ${JA2_BINARY} UNSAFE)
     vita_create_vpk(${JA2_BINARY}.vpk ${VITA_TITLEID} eboot.bin
         VERSION "01.00"
-        NAME "JA2 Stracciatella"
+        NAME "Jagged Alliance 2"
     )
 endif()

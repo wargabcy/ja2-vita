@@ -2,6 +2,8 @@
 
 #include "Logger.h"
 
+
+
 using namespace std::chrono;
 
 namespace
@@ -22,6 +24,18 @@ namespace
 	};
 
 	FrameIo frameIo;
+
+	struct StepMark
+	{
+		steady_clock::time_point time = steady_clock::now();
+		unsigned reads = 0;
+		microseconds readTime{};
+		size_t bytes = 0;
+		size_t largeBytes = 0;
+	};
+	StepMark stepMark;
+	StepMark stepTotals;
+
 }
 
 VitaFileTimer::VitaFileTimer(VitaFileOp op_, const ST::string& file_, size_t bytes_)
@@ -42,6 +56,9 @@ VitaFileTimer::~VitaFileTimer()
 		frameIo.reads++;
 		frameIo.bytes += bytes;
 		frameIo.readTime += elapsed;
+		stepTotals.reads++;
+		stepTotals.bytes += bytes;
+		stepTotals.readTime += elapsed;
 	}
 	if (elapsed > frameIo.slowestTime)
 	{
@@ -64,6 +81,42 @@ VitaSectionTimer::~VitaSectionTimer()
 static long long SectionMs(VitaSection section)
 {
 	return duration_cast<milliseconds>(frameIo.sectionTime[size_t(section)]).count();
+}
+
+constexpr size_t LARGE_READ = 16 * 1024;
+
+VitaLargeReadTimer::VitaLargeReadTimer(size_t bytes_)
+	: bytes(bytes_), start(bytes_ >= LARGE_READ ? steady_clock::now() : steady_clock::time_point{})
+{
+}
+
+VitaLargeReadTimer::~VitaLargeReadTimer()
+{
+	frameIo.reads++;
+	frameIo.bytes += bytes;
+	stepTotals.reads++;
+	stepTotals.bytes += bytes;
+	if (bytes >= LARGE_READ)
+	{
+		auto const elapsed = duration_cast<microseconds>(steady_clock::now() - start);
+		frameIo.readTime += elapsed;
+		stepTotals.readTime += elapsed;
+		stepTotals.largeBytes += bytes;
+	}
+}
+
+void VitaProfile_Step(const char* label)
+{
+	auto const now = steady_clock::now();
+	SLOGI("step {}: {} ms, {} reads {} KB, large reads {} KB in {} ms",
+		label,
+		duration_cast<milliseconds>(now - stepMark.time).count(),
+		stepTotals.reads - stepMark.reads,
+		(stepTotals.bytes - stepMark.bytes) / 1024,
+		(stepTotals.largeBytes - stepMark.largeBytes) / 1024,
+		duration_cast<milliseconds>(stepTotals.readTime - stepMark.readTime).count());
+	stepMark = stepTotals;
+	stepMark.time = steady_clock::now();
 }
 
 void VitaProfile_FrameDone(steady_clock::time_point frameStart)
