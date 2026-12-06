@@ -441,7 +441,9 @@ add_custom_templated_target("rebuild-contributors-list")
 
 if(VITA)
     include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
-    target_sources(${JA2_BINARY} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaSettings.cc")
+    target_sources(${JA2_BINARY} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaSettings.cc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaInput.cc")
     target_link_options(${JA2_BINARY} PRIVATE "-Wl,--whole-archive" "-lpthread" "-Wl,--no-whole-archive")
     set(VITA_TITLEID "JAGA00002")
     file(RELATIVE_PATH VITA_ASSETS_DIR "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/assets")

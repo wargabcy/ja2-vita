@@ -1,3 +1,6 @@
+#ifdef __vita__
+#include "../vita/VitaInput.h"
+#endif
 #include "Button_System.h"
 #include "FPS.h"
 #include "GameLoop.h"
@@ -192,6 +195,9 @@ static void MainLoop()
 				// once every ~6944 microseconds.
 				constexpr auto targetResolution = 1'000'000us / 144;
 				auto const beforeGameLoop = std::chrono::steady_clock::now();
+#ifdef __vita__
+				VitaInput_Poll();
+#endif
 				FPS::GameLoopPtr();
 
 				// If the game loop took longer than 6944ms, this call does nothing.
