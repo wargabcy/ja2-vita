@@ -443,11 +443,18 @@ if(VITA)
     include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
     target_sources(${JA2_BINARY} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaSettings.cc"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaInput.cc")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaInput.cc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/vita/VitaProfile.cc")
     target_link_options(${JA2_BINARY} PRIVATE "-Wl,--whole-archive" "-lpthread" "-Wl,--no-whole-archive")
+    target_link_options(${JA2_BINARY} PRIVATE "-Wl,-T,${CMAKE_CURRENT_SOURCE_DIR}/cmake/vita-sce-pad.ld")
+    set_property(TARGET ${JA2_BINARY} APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/vita-sce-pad.ld")
     set(VITA_TITLEID "JAGA00002")
     file(RELATIVE_PATH VITA_ASSETS_DIR "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/assets")
     set(VITA_PACK_VPK_FLAGS "-a ${VITA_ASSETS_DIR}/externalized=externalized -a ${VITA_ASSETS_DIR}/mods=mods")
+    set(VITA_LIVEAREA "${VITA_ASSETS_DIR}/vita/sce_sys")
+    foreach(VITA_LIVEAREA_FILE icon0.png livearea/contents/bg.png livearea/contents/startup.png livearea/contents/template.xml)
+        string(APPEND VITA_PACK_VPK_FLAGS " -a ${VITA_LIVEAREA}/${VITA_LIVEAREA_FILE}=sce_sys/${VITA_LIVEAREA_FILE}")
+    endforeach()
     vita_create_self(eboot.bin ${JA2_BINARY} UNSAFE)
     vita_create_vpk(${JA2_BINARY}.vpk ${VITA_TITLEID} eboot.bin
         VERSION "01.00"

@@ -160,6 +160,9 @@ impl SlfHeader {
     {
         input.seek(SeekFrom::Start(0))?;
 
+        #[cfg(target_os = "vita")]
+        let mut handle = read_section_in_one_call(input, HEADER_BYTES)?;
+        #[cfg(not(target_os = "vita"))]
         let mut handle = input.take(u64::from(HEADER_BYTES));
         let library_name = handle.read_fixed_string(256)?;
         let library_path = handle.read_fixed_string(256)?;
@@ -223,6 +226,9 @@ impl SlfHeader {
         let num_bytes = num_entries * ENTRY_BYTES;
         input.seek(SeekFrom::End(-(i64::from(num_bytes))))?;
 
+        #[cfg(target_os = "vita")]
+        let mut handle = read_section_in_one_call(input, num_bytes)?;
+        #[cfg(not(target_os = "vita"))]
         let mut handle = input.take(u64::from(num_bytes));
         let mut entries = Vec::new();
         for _ in 0..num_entries {
@@ -391,6 +397,17 @@ impl From<u8> for SlfEntryState {
             value => SlfEntryState::Unknown(value),
         }
     }
+}
+
+/// Each small read is a separate slow syscall on the Vita, so fetch the whole section first.
+#[cfg(target_os = "vita")]
+fn read_section_in_one_call<T: Read>(
+    input: &mut T,
+    num_bytes: u32,
+) -> Result<std::io::Take<Cursor<Vec<u8>>>> {
+    let mut section = vec![0; num_bytes as usize];
+    input.read_exact(&mut section)?;
+    Ok(Cursor::new(section).take(u64::from(num_bytes)))
 }
 
 #[cfg(test)]

@@ -219,7 +219,11 @@ pub fn free_space(path: &Path) -> io::Result<u64> {
             _ => Ok(*unsafe { free_bytes.QuadPart() }),
         };
     }
-    #[cfg(all(unix, not(target_os = "android")))]
+    #[cfg(target_os = "vita")]
+    {
+        return vita_free_space(path);
+    }
+    #[cfg(all(unix, not(any(target_os = "android", target_os = "vita"))))]
     #[allow(clippy::cast_lossless, clippy::useless_conversion)]
     {
         // use statvfs in unix family
@@ -241,6 +245,51 @@ pub fn free_space(path: &Path) -> io::Result<u64> {
         return Ok(1024 * 1024 * 1024);
     }
     Err(io::Error::other("not implemented"))
+}
+
+/// Vita newlib has no working statvfs: ask the device ("ux0:") through sceIoDevctl 0x3001.
+#[cfg(target_os = "vita")]
+fn vita_free_space(path: &Path) -> io::Result<u64> {
+    #[repr(C)]
+    struct SceIoDevInfo {
+        max_size: i64,
+        free_size: i64,
+        cluster_size: u32,
+        unk: *mut libc::c_void,
+    }
+    unsafe extern "C" {
+        fn sceIoDevctl(
+            dev: *const libc::c_char,
+            cmd: u32,
+            indata: *const libc::c_void,
+            inlen: u32,
+            outdata: *mut libc::c_void,
+            outlen: u32,
+        ) -> i32;
+    }
+    const SCE_IO_DEVCTL_GET_DEV_INFO: u32 = 0x3001;
+
+    let path = path.to_string_lossy();
+    let device = match path.find(':') {
+        Some(colon) => &path[..=colon],
+        None => "ux0:",
+    };
+    let device = std::ffi::CString::new(device).map_err(io::Error::other)?;
+    let mut info: SceIoDevInfo = unsafe { std::mem::zeroed() };
+    let result = unsafe {
+        sceIoDevctl(
+            device.as_ptr(),
+            SCE_IO_DEVCTL_GET_DEV_INFO,
+            std::ptr::null(),
+            0,
+            &mut info as *mut SceIoDevInfo as *mut libc::c_void,
+            std::mem::size_of::<SceIoDevInfo>() as u32,
+        )
+    };
+    match result {
+        0.. => Ok(info.free_size as u64),
+        error => Err(io::Error::other(format!("sceIoDevctl failed: {error:#x}"))),
+    }
 }
 
 /// Cleans a filename from special characters, so it can be used safely for the filesystem

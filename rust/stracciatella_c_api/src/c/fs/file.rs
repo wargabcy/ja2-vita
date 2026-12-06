@@ -60,11 +60,25 @@ pub extern "C" fn File_open(path: *const c_char, options: u8) -> *mut VFile {
             ptr::null_mut()
         }
         Ok(file) => into_ptr(if is_write_or_append {
-            file.into()
+            writable_vfile(file, (options & FILE_OPEN_READ) != 0)
         } else {
             VFile::buf_file(file)
         }),
     }
+}
+
+#[cfg(target_os = "vita")]
+fn writable_vfile(file: fs::File, is_read: bool) -> VFile {
+    if is_read {
+        file.into()
+    } else {
+        VFile::buf_write_file(file)
+    }
+}
+
+#[cfg(not(target_os = "vita"))]
+fn writable_vfile(file: fs::File, _is_read: bool) -> VFile {
+    file.into()
 }
 
 /// Closes the file.

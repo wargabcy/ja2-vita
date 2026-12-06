@@ -1,3 +1,9 @@
+#ifdef __vita__
+#include "../vita/VitaProfile.h"
+#define VITA_TIME(section) VitaSectionTimer vitaTimer##section(VitaSection::section)
+#else
+#define VITA_TIME(section)
+#endif
 #include "GameLoop.h"
 #include "GameVersion.h"
 #include "Input.h"
@@ -115,7 +121,10 @@ try
 	auto const MousePos{ GetMousePos() };
 	// Hook into mouse stuff for MOVEMENT MESSAGES
 	MouseSystemHook(MOUSE_POS, 0, MousePos.iX, MousePos.iY);
-	MusicPoll();
+	{
+		VITA_TIME(Music);
+		MusicPoll();
+	}
 
 	HandleSingleClicksAndButtonRepeats();
 	while (DequeueSpecificEvent(&InputEvent, MOUSE_EVENTS))
@@ -201,7 +210,10 @@ try
 
 
 
-	uiOldScreen = (*(GameScreens[guiCurrentScreen].HandleScreen))();
+	{
+		VITA_TIME(Screen);
+		uiOldScreen = (*(GameScreens[guiCurrentScreen].HandleScreen))();
+	}
 
 	// if the screen has chnaged
 	if( uiOldScreen != guiCurrentScreen )
@@ -217,7 +229,10 @@ try
 
 	guiGameCycleCounter++;
 
-	UpdateClock();
+	{
+		VITA_TIME(Clock);
+		UpdateClock();
+	}
 
 }
 catch (std::exception const& e)

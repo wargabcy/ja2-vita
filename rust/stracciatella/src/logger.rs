@@ -160,6 +160,9 @@ impl Logger {
             Ok(f) => {
                 RuntimeLevelFilter::init(CombinedLogger::new(vec![
                     logger,
+                    #[cfg(target_os = "vita")]
+                    WriteLogger::new(LevelFilter::max(), config, std::io::LineWriter::new(f)),
+                    #[cfg(not(target_os = "vita"))]
                     WriteLogger::new(LevelFilter::max(), config, f),
                 ]));
                 log::info!("Logging to file {:?}", &log_file);

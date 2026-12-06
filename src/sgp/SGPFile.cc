@@ -1,6 +1,9 @@
 #include "SGPFile.h"
 #include "Exceptions.h"
 #include "Logger.h"
+#ifdef __vita__
+#include "../vita/VitaProfile.h"
+#endif
 
 #include <SDL3/SDL_iostream.h>
 #include <string_theory/string>
@@ -93,6 +96,9 @@ SGPFile::~SGPFile()
 }
 
 SGPFile* SGPFile::openInVfs(Vfs* vfs, const ST::string& filename) {
+#ifdef __vita__
+	VitaFileTimer timer(VitaFileOp::Open, filename);
+#endif
 	RustPointer<VFile> vfile(Vfs_open(vfs, filename.c_str()));
 	if (!vfile)
 	{
@@ -104,6 +110,9 @@ SGPFile* SGPFile::openInVfs(Vfs* vfs, const ST::string& filename) {
 
 void SGPFile::read(void *const pDest, size_t const uiBytesToRead)
 {
+#ifdef __vita__
+    VitaFileTimer timer(VitaFileOp::Read, name, uiBytesToRead);
+#endif
     bool success = File_readExact(this->file, reinterpret_cast<uint8_t *>(pDest), uiBytesToRead);
 
     if (!success)

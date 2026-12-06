@@ -18,6 +18,9 @@
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_surface.h>
 #include <algorithm>
+#ifdef __vita__
+#include "../vita/VitaProfile.h"
+#endif
 #include <chrono>
 #include <stdexcept>
 
@@ -440,6 +443,9 @@ static void ScrollJA2Background(INT16 sScrollXIncrement, INT16 sScrollYIncrement
 
 void RefreshScreen(void)
 {
+#ifdef __vita__
+	VitaSectionTimer refreshTimer(VitaSection::Refresh);
+#endif
 	// Not initialised yet or already shut down?
 	if (!ScreenTexture) return;
 
@@ -539,7 +545,12 @@ void RefreshScreen(void)
 
 	Visualizer::Render(GameRenderer);
 
-	FPS::RenderPresentPtr(GameRenderer);
+	{
+#ifdef __vita__
+		VitaSectionTimer presentTimer(VitaSection::Present);
+#endif
+		FPS::RenderPresentPtr(GameRenderer);
+	}
 
 	gfForceFullScreenRefresh = FALSE;
 	guiDirtyRegionCount = 0;

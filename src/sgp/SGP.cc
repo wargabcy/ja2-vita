@@ -1,5 +1,6 @@
 #ifdef __vita__
 #include "../vita/VitaInput.h"
+#include "../vita/VitaProfile.h"
 #endif
 #include "Button_System.h"
 #include "FPS.h"
@@ -196,9 +197,15 @@ static void MainLoop()
 				constexpr auto targetResolution = 1'000'000us / 144;
 				auto const beforeGameLoop = std::chrono::steady_clock::now();
 #ifdef __vita__
-				VitaInput_Poll();
+				{
+					VitaSectionTimer inputTimer(VitaSection::Input);
+					VitaInput_Poll();
+				}
 #endif
 				FPS::GameLoopPtr();
+#ifdef __vita__
+				VitaProfile_FrameDone(beforeGameLoop);
+#endif
 
 				// If the game loop took longer than 6944ms, this call does nothing.
 				std::this_thread::sleep_until(beforeGameLoop + targetResolution);

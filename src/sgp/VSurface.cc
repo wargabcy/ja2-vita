@@ -128,14 +128,49 @@ void SGPVSurface::Fill(const UINT16 colour)
 }
 
 
+#ifdef __vita__
+// SDL has no fast RGB565 color-mod blitter; its per-pixel fallback (SDL_Blit_Slow) takes ~270 ms per screen on the Vita.
+static bool ShadeRGB565InPlace(SDL_Surface * dst, SDL_Rect const& rect, Uint8 mod)
+{
+	if (dst->format != SDL_PIXELFORMAT_RGB565) return false;
+
+	SDL_Rect clip;
+	SDL_GetSurfaceClipRect(dst, &clip);
+	SDL_Rect area;
+	if (!SDL_GetRectIntersection(&rect, &clip, &area)) return true;
+	if (!SDL_LockSurface(dst)) return false;
+
+	Uint16 shade5[32];
+	Uint16 shade6[64];
+	for (unsigned c = 0; c < 32; ++c) shade5[c] = (((c << 3) | (c >> 2)) * mod / 255) >> 3;
+	for (unsigned c = 0; c < 64; ++c) shade6[c] = (((c << 2) | (c >> 4)) * mod / 255) >> 2;
+
+	for (int y = 0; y < area.h; ++y)
+	{
+		Uint16 * pixel = reinterpret_cast<Uint16 *>(static_cast<Uint8 *>(dst->pixels) + (area.y + y) * dst->pitch) + area.x;
+		for (int x = 0; x < area.w; ++x, ++pixel)
+		{
+			Uint16 const p = *pixel;
+			*pixel = (shade5[p >> 11] << 11) | (shade6[(p >> 5) & 0x3F] << 5) | shade5[p & 0x1F];
+		}
+	}
+
+	SDL_UnlockSurface(dst);
+	return true;
+}
+#endif
+
 static void InternalShadowVideoSurfaceRect(SDL_Surface * dst, INT32 x1, INT32 y1, INT32 x2, INT32 y2, float shadeFactor)
 {
 	ApplyClippingRect acr{ dst };
 
 	Uint8 modF = static_cast<Uint8>(255 * shadeFactor);
+	SDL_Rect blitRect{ x1, y1, x2 - x1 + 1, y2 - y1 + 1 };
+#ifdef __vita__
+	if (ShadeRGB565InPlace(dst, blitRect, modF)) return;
+#endif
 	SDL_SetSurfaceColorMod(dst, modF, modF, modF);
 
-	SDL_Rect blitRect{ x1, y1, x2 - x1 + 1, y2 - y1 + 1 };
 	SDL_BlitSurface(dst, &blitRect, dst, &blitRect);
 
 	SDL_SetSurfaceColorMod(dst, 255, 255, 255);
