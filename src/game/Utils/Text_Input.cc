@@ -123,8 +123,22 @@ static void PopTextInputLevel(void)
 static bool gfEditingText = false;
 static BOOLEAN gfTextInputMode = FALSE;
 
+#ifdef __vita__
+static bool VitaKeyboardClosedWhileEditing(bool bIsEditing)
+{
+	return bIsEditing && gfEditingText && !SDL_ScreenKeyboardShown(GAME_WINDOW);
+}
+#endif
+
 void SetEditingStatus(bool bIsEditing)
 {
+#ifdef __vita__
+	if (VitaKeyboardClosedWhileEditing(bIsEditing))
+	{
+		SDL_StartTextInput(GAME_WINDOW);
+		return;
+	}
+#endif
 	if (bIsEditing != gfEditingText)
 	{
 		gfEditingText = bIsEditing;
@@ -551,6 +565,14 @@ static void DeleteHilitedText(void);
 static void HandleRegularInput(char32_t c);
 static void RemoveChars(size_t pos, size_t n);
 
+#ifdef __vita__
+static void SelectWholeFieldSoVitaKeyboardTextReplacesIt()
+{
+	gubStartHilite = 0;
+	gubCursorPos   = gpActive->numCodepoints;
+}
+#endif
+
 
 BOOLEAN HandleTextInput(InputAtom const* const a)
 {
@@ -565,6 +587,9 @@ BOOLEAN HandleTextInput(InputAtom const* const a)
 	if (a->usEvent == TEXT_INPUT) {
 		/* If the key has no character associated, bail out */
 		AssertMsg(a->codepoints.size() > 0, "TEXT_INPUT event sent null character");
+#ifdef __vita__
+		SelectWholeFieldSoVitaKeyboardTextReplacesIt();
+#endif
 		DeleteHilitedText();
 		for (char32_t c : a->codepoints)
 		{

@@ -4701,6 +4701,34 @@ void CycleThroughKnownEnemies( )
 }
 
 
+#ifdef __vita__
+static bool IsCyclableVisibleEnemy(SOLDIERTYPE const* src, SOLDIERTYPE const* s)
+{
+	return s->bInSector &&
+		!s->bNeutral &&
+		s->bSide != Side::FRIENDLY &&
+		s->bLife > 0 &&
+		src->bOppList[s->ubID] == SEEN_CURRENTLY;
+}
+
+void CycleVisibleEnemiesBackwards(SOLDIERTYPE* const pSrcSoldier)
+{
+	SOLDIERTYPE* before_last = nullptr;
+	SOLDIERTYPE* highest     = nullptr;
+	FOR_EACH_NON_PLAYER_SOLDIER(s)
+	{
+		if (!IsCyclableVisibleEnemy(pSrcSoldier, s)) continue;
+		if (s->ubID < pSrcSoldier->ubLastEnemyCycledID && (!before_last || s->ubID > before_last->ubID)) before_last = s;
+		if (!highest || s->ubID > highest->ubID) highest = s;
+	}
+	SOLDIERTYPE* const target = before_last ? before_last : highest;
+	if (!target) return;
+	pSrcSoldier->ubLastEnemyCycledID = target->ubID;
+	SlideTo(target, SETANDREMOVEPREVIOUSLOCATOR);
+	ChangeInterfaceLevel(target->bLevel);
+}
+#endif
+
 void CycleVisibleEnemies( SOLDIERTYPE *pSrcSoldier )
 {
 	FOR_EACH_NON_PLAYER_SOLDIER(s)

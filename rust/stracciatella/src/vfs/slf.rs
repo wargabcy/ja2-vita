@@ -25,6 +25,9 @@ pub struct SlfFs {
     pub prefix: Nfc,
     /// List of entries
     pub entries: HashMap<Nfc, SlfFsEntry>,
+    /// Entry paths in byte order, so prefix lookups need no scan of every entry.
+    #[cfg(target_os = "vita")]
+    pub sorted_paths: Vec<Nfc>,
 }
 
 /// A file entry.
@@ -75,13 +78,32 @@ impl SlfFs {
                 (full_path, entry)
             })
             .collect();
+        #[cfg(target_os = "vita")]
+        let sorted_paths = sorted_paths(&entries);
         Ok(Arc::new(SlfFs {
             slf_path: format!("{}", slf_file),
             slf_file: Arc::new(Mutex::new(slf_file)),
             prefix,
             entries,
+            #[cfg(target_os = "vita")]
+            sorted_paths,
         }))
     }
+}
+
+#[cfg(target_os = "vita")]
+fn sorted_paths(entries: &HashMap<Nfc, SlfFsEntry>) -> Vec<Nfc> {
+    let mut paths: Vec<Nfc> = entries.keys().cloned().collect();
+    paths.sort();
+    paths
+}
+
+#[cfg(target_os = "vita")]
+fn has_path_with_prefix(sorted_paths: &[Nfc], prefix: &str) -> bool {
+    let first_not_below = sorted_paths.partition_point(|path| path.as_str() < prefix);
+    sorted_paths
+        .get(first_not_below)
+        .is_some_and(|path| path.starts_with(prefix))
 }
 
 impl VfsLayer for SlfFs {
@@ -110,6 +132,9 @@ impl VfsLayer for SlfFs {
             // Root path always exists in the SLF
             return Ok(true);
         }
+        #[cfg(target_os = "vita")]
+        return Ok(has_path_with_prefix(&self.sorted_paths, file_path));
+        #[cfg(not(target_os = "vita"))]
         Ok(self
             .entries
             .keys()

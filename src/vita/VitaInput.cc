@@ -2,6 +2,7 @@
 
 #include "Input.h"
 #include "UILayout.h"
+#include "VitaUserSettings.h"
 
 #include <SDL3/SDL.h>
 #include <psp2/ctrl.h>
@@ -15,7 +16,7 @@ namespace {
 constexpr float REAR_PAD_SENSITIVITY = 0.75f;
 constexpr int   STICK_CENTER         = 128;
 constexpr int   STICK_DEADZONE       = 24;
-constexpr float STICK_CURSOR_SPEED   = 0.06f;
+constexpr float STICK_CURSOR_SPEED_PER_LEVEL = 0.012f;
 constexpr int   STICK_SCROLL_THRESHOLD = 64;
 
 struct KeyBinding
@@ -24,21 +25,44 @@ struct KeyBinding
 	SDL_Keymod  mod;
 };
 
-enum HeldKey { HELD_SPACE, HELD_SHIFT_SPACE, HELD_ESCAPE, HELD_END_TURN, HELD_UP, HELD_DOWN, HELD_LEFT, HELD_RIGHT, HELD_COUNT };
+constexpr KeyBinding NO_KEY{ SDLK_UNKNOWN, SDL_KMOD_NONE };
 
-constexpr KeyBinding KEY_BINDINGS[HELD_COUNT] = {
-	{ SDLK_SPACE,  SDL_KMOD_NONE   },
-	{ SDLK_SPACE,  SDL_KMOD_LSHIFT },
-	{ SDLK_ESCAPE, SDL_KMOD_NONE   },
-	{ SDLK_D,      SDL_KMOD_NONE   },
-	{ SDLK_UP,     SDL_KMOD_NONE   },
-	{ SDLK_DOWN,   SDL_KMOD_NONE   },
-	{ SDLK_LEFT,   SDL_KMOD_NONE   },
-	{ SDLK_RIGHT,  SDL_KMOD_NONE   },
+constexpr KeyBinding ACTION_KEYS[VITA_ACTION_COUNT] = {
+	NO_KEY,                              // None
+	NO_KEY,                              // LeftClick
+	NO_KEY,                              // RightClick
+	{ SDLK_UP,       SDL_KMOD_NONE   },  // ScrollUp
+	{ SDLK_DOWN,     SDL_KMOD_NONE   },  // ScrollDown
+	{ SDLK_LEFT,     SDL_KMOD_NONE   },  // ScrollLeft
+	{ SDLK_RIGHT,    SDL_KMOD_NONE   },  // ScrollRight
+	{ SDLK_SPACE,    SDL_KMOD_NONE   },  // NextMerc
+	{ SDLK_SPACE,    SDL_KMOD_LCTRL | SDL_KMOD_LSHIFT },  // PrevMerc
+	{ SDLK_SPACE,    SDL_KMOD_LSHIFT },  // NextSquad
+	{ SDLK_ESCAPE,   SDL_KMOD_NONE   },  // Menu
+	{ SDLK_D,        SDL_KMOD_NONE   },  // EndTurn
+	{ SDLK_C,        SDL_KMOD_NONE   },  // Crouch
+	{ SDLK_P,        SDL_KMOD_NONE   },  // Prone
+	{ SDLK_S,        SDL_KMOD_NONE   },  // Stand
+	{ SDLK_PAGEUP,   SDL_KMOD_NONE   },  // StanceUp
+	{ SDLK_PAGEDOWN, SDL_KMOD_NONE   },  // StanceDown
+	{ SDLK_R,        SDL_KMOD_NONE   },  // Run
+	{ SDLK_J,        SDL_KMOD_NONE   },  // ClimbJump
+	{ SDLK_B,        SDL_KMOD_NONE   },  // BurstMode
+	{ SDLK_Z,        SDL_KMOD_NONE   },  // Stealth
+	{ SDLK_E,        SDL_KMOD_NONE   },  // NextEnemy
+	{ SDLK_E,        SDL_KMOD_LCTRL | SDL_KMOD_LSHIFT },  // PrevEnemy
+	{ SDLK_F,        SDL_KMOD_NONE   },  // RangeToTarget
+	{ SDLK_I,        SDL_KMOD_NONE   },  // ItemGlow
+	{ SDLK_H,        SDL_KMOD_NONE   },  // Help
+	{ SDLK_X,        SDL_KMOD_NONE   },  // SwapPlaces
+	{ SDLK_S,        SDL_KMOD_LALT   },  // QuickSave
+	{ SDLK_L,        SDL_KMOD_LALT   },  // QuickLoad
+	{ SDLK_S,        SDL_KMOD_LCTRL  },  // SaveGame
+	{ SDLK_L,        SDL_KMOD_LCTRL  },  // LoadGame
 };
 
 bool  g_initialized = false;
-bool  g_keyHeld[HELD_COUNT] = {};
+bool  g_keyHeld[VITA_ACTION_COUNT] = {};
 bool  g_leftHeld = false;
 bool  g_rightHeld = false;
 bool  g_rearTouching = false;
@@ -69,11 +93,12 @@ void SendKey(SDL_Keycode key, SDL_Keymod mod, bool down)
 	if (down) KeyDown(&event); else KeyUp(&event);
 }
 
-void SetKeyHeld(HeldKey which, bool held)
+void SetKeyHeld(VitaAction action, bool held)
 {
-	if (g_keyHeld[which] == held) return;
-	g_keyHeld[which] = held;
-	SendKey(KEY_BINDINGS[which].key, KEY_BINDINGS[which].mod, held);
+	int const i = int(action);
+	if (g_keyHeld[i] == held) return;
+	g_keyHeld[i] = held;
+	SendKey(ACTION_KEYS[i].key, ACTION_KEYS[i].mod, held);
 }
 
 void SendMouseMove()
@@ -131,15 +156,6 @@ bool MoveCursorWithRearPad()
 	return moved;
 }
 
-bool MoveCursorWithLeftStick(SceCtrlData const& pad)
-{
-	int const dx = StickOffset(pad.lx);
-	int const dy = StickOffset(pad.ly);
-	g_cursorX += dx * STICK_CURSOR_SPEED;
-	g_cursorY += dy * STICK_CURSOR_SPEED;
-	return dx != 0 || dy != 0;
-}
-
 void FollowCursorMovedByFrontTouch()
 {
 	if (int(g_cursorX) != gusMouseXPos) g_cursorX = gusMouseXPos;
@@ -152,14 +168,66 @@ void ClampCursorToScreen()
 	g_cursorY = std::clamp(g_cursorY, 0.0f, float(SCREEN_HEIGHT - 1));
 }
 
-void ScrollMapWithDpadAndRightStick(SceCtrlData const& pad)
+struct Stick
 {
-	int const rx = pad.rx - STICK_CENTER;
-	int const ry = pad.ry - STICK_CENTER;
-	SetKeyHeld(HELD_UP,    (pad.buttons & SCE_CTRL_UP)    || ry < -STICK_SCROLL_THRESHOLD);
-	SetKeyHeld(HELD_DOWN,  (pad.buttons & SCE_CTRL_DOWN)  || ry >  STICK_SCROLL_THRESHOLD);
-	SetKeyHeld(HELD_LEFT,  (pad.buttons & SCE_CTRL_LEFT)  || rx < -STICK_SCROLL_THRESHOLD);
-	SetKeyHeld(HELD_RIGHT, (pad.buttons & SCE_CTRL_RIGHT) || rx >  STICK_SCROLL_THRESHOLD);
+	unsigned char x;
+	unsigned char y;
+};
+
+Stick CursorStick(SceCtrlData const& pad)
+{
+	return VitaUserSettings_Get().swapSticks ? Stick{ pad.rx, pad.ry } : Stick{ pad.lx, pad.ly };
+}
+
+Stick ScrollStick(SceCtrlData const& pad)
+{
+	return VitaUserSettings_Get().swapSticks ? Stick{ pad.lx, pad.ly } : Stick{ pad.rx, pad.ry };
+}
+
+bool MoveCursorWithStick(SceCtrlData const& pad)
+{
+	Stick const stick = CursorStick(pad);
+	int const dx = StickOffset(stick.x);
+	int const dy = StickOffset(stick.y);
+	float const speed = STICK_CURSOR_SPEED_PER_LEVEL * VitaUserSettings_Get().cursorSpeed;
+	g_cursorX += dx * speed;
+	g_cursorY += dy * speed;
+	return dx != 0 || dy != 0;
+}
+
+void AddButtonActions(SceCtrlData const& pad, bool (&held)[VITA_ACTION_COUNT])
+{
+	VitaUserSettings const& settings = VitaUserSettings_Get();
+	for (int b = 0; b < VITA_BUTTON_COUNT; ++b)
+	{
+		if (pad.buttons & VitaButton_Mask(VitaButton(b))) held[int(settings.buttonAction[b])] = true;
+	}
+}
+
+void AddScrollStickActions(SceCtrlData const& pad, bool (&held)[VITA_ACTION_COUNT])
+{
+	Stick const stick = ScrollStick(pad);
+	int const sx = stick.x - STICK_CENTER;
+	int const sy = stick.y - STICK_CENTER;
+	if (sy < -STICK_SCROLL_THRESHOLD) held[int(VitaAction::ScrollUp)]    = true;
+	if (sy >  STICK_SCROLL_THRESHOLD) held[int(VitaAction::ScrollDown)]  = true;
+	if (sx < -STICK_SCROLL_THRESHOLD) held[int(VitaAction::ScrollLeft)]  = true;
+	if (sx >  STICK_SCROLL_THRESHOLD) held[int(VitaAction::ScrollRight)] = true;
+}
+
+bool IsKeyAction(VitaAction action)
+{
+	return action != VitaAction::None && action != VitaAction::LeftClick && action != VitaAction::RightClick;
+}
+
+void DispatchActions(bool const (&held)[VITA_ACTION_COUNT])
+{
+	SetMouseButtonHeld(g_leftHeld,  SDL_BUTTON_LEFT,  held[int(VitaAction::LeftClick)]);
+	SetMouseButtonHeld(g_rightHeld, SDL_BUTTON_RIGHT, held[int(VitaAction::RightClick)]);
+	for (int a = 0; a < VITA_ACTION_COUNT; ++a)
+	{
+		if (IsKeyAction(VitaAction(a))) SetKeyHeld(VitaAction(a), held[a]);
+	}
 }
 
 }
@@ -173,21 +241,16 @@ void VitaInput_Poll()
 	SceCtrlData pad{};
 	sceCtrlPeekBufferPositive(0, &pad, 1);
 
-	bool const rearMoved  = MoveCursorWithRearPad();
-	bool const stickMoved = MoveCursorWithLeftStick(pad);
+	bool const rearMoved  = VitaUserSettings_Get().rearTouch && MoveCursorWithRearPad();
+	bool const stickMoved = MoveCursorWithStick(pad);
 	if (rearMoved || stickMoved)
 	{
 		ClampCursorToScreen();
 		SendMouseMove();
 	}
 
-	SetMouseButtonHeld(g_leftHeld,  SDL_BUTTON_LEFT,  pad.buttons & SCE_CTRL_LTRIGGER);
-	SetMouseButtonHeld(g_rightHeld, SDL_BUTTON_RIGHT, pad.buttons & SCE_CTRL_RTRIGGER);
-
-	SetKeyHeld(HELD_SPACE,       pad.buttons & SCE_CTRL_CROSS);
-	SetKeyHeld(HELD_SHIFT_SPACE, pad.buttons & SCE_CTRL_CIRCLE);
-	SetKeyHeld(HELD_ESCAPE,      pad.buttons & SCE_CTRL_START);
-	SetKeyHeld(HELD_END_TURN,    pad.buttons & SCE_CTRL_SELECT);
-
-	ScrollMapWithDpadAndRightStick(pad);
+	bool held[VITA_ACTION_COUNT] = {};
+	AddButtonActions(pad, held);
+	AddScrollStickActions(pad, held);
+	DispatchActions(held);
 }

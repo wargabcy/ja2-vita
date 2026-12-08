@@ -1,8 +1,10 @@
 #ifdef __vita__
 #include "../vita/VitaProfile.h"
 #define VITA_TIME(section) VitaSectionTimer vitaTimer##section(VitaSection::section)
+#define VITA_INIT_STEP(label) VitaProfile_Step(label)
 #else
 #define VITA_TIME(section)
+#define VITA_INIT_STEP(label)
 #endif
 #include "GameLoop.h"
 #include "GameVersion.h"
@@ -55,13 +57,17 @@ void InitializeGame(void)
 	// Initlaize mouse subsystems
 	InitButtonSystem();
 	InitCursors( );
+	VITA_INIT_STEP("init: buttons + cursors");
 
 	// Init Fonts
 	InitializeFonts();
+	VITA_INIT_STEP("init: fonts");
 
 	FPS::Init(GameLoop, gp10PointArial);
+	VITA_INIT_STEP("init: FPS");
 
 	InitTacticalSave();
+	VITA_INIT_STEP("init: tactical save");
 
 	SLOGI("Version Label: {}", g_version_label);
 	SLOGI("Version #:     {}", g_version_number);

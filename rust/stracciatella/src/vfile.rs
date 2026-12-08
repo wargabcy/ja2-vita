@@ -88,12 +88,37 @@ impl Write for VFile {
 impl Seek for VFile {
     fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
         match self {
+            #[cfg(target_os = "vita")]
+            VFile::VfsFile(file) => seek_keeping_buffer(file, pos),
+            #[cfg(not(target_os = "vita"))]
             VFile::VfsFile(file) => file.seek(pos),
             VFile::File(file) => file.seek(pos),
+            #[cfg(target_os = "vita")]
+            VFile::BufFile(read) => seek_keeping_buffer(read, pos),
+            #[cfg(not(target_os = "vita"))]
             VFile::BufFile(read) => read.seek(pos),
             VFile::BufWriteFile(file) => file.seek(pos),
         }
     }
+}
+
+/// `BufReader::seek` always drops its buffer, so seek-then-small-read patterns cost one
+/// card read each on the Vita. `seek_relative` keeps the buffer when the target is inside it.
+#[cfg(target_os = "vita")]
+fn seek_keeping_buffer<R: Read + Seek>(
+    reader: &mut BufReader<R>,
+    pos: std::io::SeekFrom,
+) -> std::io::Result<u64> {
+    let offset = match pos {
+        std::io::SeekFrom::Current(n) => n,
+        std::io::SeekFrom::Start(target) => {
+            let current = reader.stream_position()?;
+            i64::try_from(target).expect("i64") - i64::try_from(current).expect("i64")
+        }
+        std::io::SeekFrom::End(_) => return reader.seek(pos),
+    };
+    reader.seek_relative(offset)?;
+    reader.stream_position()
 }
 
 fn buffered_write_len(file: &BufWriter<File>) -> std::io::Result<u64> {

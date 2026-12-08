@@ -1,3 +1,6 @@
+#ifdef __vita__
+#include "../../vita/VitaUserSettings.h"
+#endif
 #include "CharProfile.h"
 #include "Debug.h"
 #include "GameInstance.h"
@@ -95,7 +98,11 @@ ProfileID GetIMPSlotInProgress(void)
 bool CanCreateAnotherIMPCharacter(void)
 {
 	if (GetIMPSlotInProgress() == NO_PROFILE) return false;
+#ifdef __vita__
+	return GetNumberOfIMPCharactersCreated() < VitaUserSettings_Get().impMaxCharacters;
+#else
 	return GetNumberOfIMPCharactersCreated() < gamepolicy(imp_max_characters);
+#endif
 }
 
 

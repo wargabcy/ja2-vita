@@ -1783,6 +1783,31 @@ static void HandleModCtrlShift(UINT32 const key, UIEventKind* const new_event)
 			}
 			break;
 
+#ifdef __vita__
+		case SDLK_SPACE:
+			if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV) &&
+				(gsCurInterfacePanel != SM_PANEL || iSMPanelButtons[PREVMERC_BUTTON]->Enabled()) &&
+				!InKeyRingPopup())
+			{
+				if (SOLDIERTYPE* const sel = GetSelectedMan())
+				{
+					HandleLocateSelectMerc(FindPrevMercInTeamPanel(sel), true);
+					LocateSoldier(GetSelectedMan(), SETLOCATOR);
+				}
+				*new_event = M_ON_TERRAIN;
+			}
+			break;
+
+		case 'e':
+			if (SOLDIERTYPE* const sel = GetSelectedMan())
+			{
+				if (sel->bOppCnt > 0)
+					CycleVisibleEnemiesBackwards(sel);
+				else
+					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NO_ENEMIES_IN_SIGHT_STR]);
+			}
+			break;
+#endif
 	}
 }
 

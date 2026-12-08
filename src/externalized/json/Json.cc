@@ -1,3 +1,6 @@
+#ifdef __vita__
+#include "../../vita/VitaProfile.h"
+#endif
 #include "Json.h"
 
 #include "Exceptions.h"
@@ -17,8 +20,13 @@ JsonValue JsonValue::readFromFile(Vfs *vfs, const ST::string &file) {
 }
 
 JsonValue JsonValue::readFromFileWithSchema(Vfs *vfs, SchemaManager *schemaManager, const ST::string &file) {
+#ifdef __vita__
+	auto value = [&] { VitaJsonTimer t(VitaJsonPhase::ReadAndParse); return JsonValue::readFromFile(vfs, file); }();
+	RustPointer<VecCString> errors([&] { VitaJsonTimer t(VitaJsonPhase::Validate); return SchemaManager_validateValueForPath(schemaManager, file.c_str(), value.get()); }());
+#else
 	auto value = JsonValue::readFromFile(vfs, file);
 	RustPointer<VecCString> errors(SchemaManager_validateValueForPath(schemaManager, file.c_str(), value.get()));
+#endif
 	if (errors) {
 		auto numErrors = VecCString_len(errors.get());
 		for (uintptr_t i = 0; i < numErrors; i++) {

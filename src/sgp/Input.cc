@@ -12,6 +12,7 @@
 #include <string_theory/string>
 
 #include <bitset>
+#include <cstdlib>
 
 #define BUTTON_REPEAT_TIMEOUT		250
 #define BUTTON_REPEAT_TIME			50
@@ -72,6 +73,13 @@ struct ButtonState {
 		BOOLEAN isDown() const {
 			return ButtonStates[StateIndex];
 		}
+
+#ifdef __vita__
+		void releaseWithoutEvent() {
+			repeatTimer = 0;
+			ButtonStates[StateIndex] = FALSE;
+		}
+#endif
 };
 
 static ButtonState<0, MOUSE_BUTTON_LEFT> gLeftButtonState;
@@ -276,11 +284,76 @@ void MouseWheelScroll(const SDL_MouseWheelEvent* WheelEv)
 	}
 }
 
+#ifdef __vita__
+namespace {
+constexpr UINT32 VITA_HOLD_TO_DRAG_MS = 500;
+constexpr int    VITA_DRAG_START_PX   = 10;
+
+enum class VitaFingerGesture { Idle, Pending, MouseDrag };
+VitaFingerGesture g_vitaGesture = VitaFingerGesture::Idle;
+UINT32 g_vitaFingerDownTime = 0;
+int    g_vitaFingerDownX = 0;
+int    g_vitaFingerDownY = 0;
+
+bool MovedPastDragThreshold(int x, int y)
+{
+	return std::abs(x - g_vitaFingerDownX) > VITA_DRAG_START_PX || std::abs(y - g_vitaFingerDownY) > VITA_DRAG_START_PX;
+}
+
+void RememberFingerDown(int x, int y)
+{
+	g_vitaGesture = VitaFingerGesture::Pending;
+	g_vitaFingerDownTime = GetClock();
+	g_vitaFingerDownX = x;
+	g_vitaFingerDownY = y;
+}
+
+void TurnHeldFingerIntoLeftMouseDrag()
+{
+	gMainFingerState.releaseWithoutEvent();
+	gfIsUsingTouch = false;
+	SetSafeMousePosition(g_vitaFingerDownX, g_vitaFingerDownY);
+	gLeftButtonState.handleDown();
+	g_vitaGesture = VitaFingerGesture::MouseDrag;
+}
+
+bool HandleFingerMoveAsHoldToDrag(int x, int y)
+{
+	if (g_vitaGesture == VitaFingerGesture::Pending && MovedPastDragThreshold(x, y))
+	{
+		bool const heldLongEnough = GetClock() - g_vitaFingerDownTime >= VITA_HOLD_TO_DRAG_MS;
+		if (!heldLongEnough)
+		{
+			g_vitaGesture = VitaFingerGesture::Idle;
+			return false;
+		}
+		TurnHeldFingerIntoLeftMouseDrag();
+	}
+	if (g_vitaGesture != VitaFingerGesture::MouseDrag) return false;
+	SetSafeMousePosition(x, y);
+	return true;
+}
+
+bool HandleFingerUpAsHoldToDrag(int x, int y)
+{
+	bool const wasDragging = g_vitaGesture == VitaFingerGesture::MouseDrag;
+	g_vitaGesture = VitaFingerGesture::Idle;
+	if (!wasDragging) return false;
+	SetSafeMousePosition(x, y);
+	gLeftButtonState.handleUp();
+	return true;
+}
+}
+#endif
+
 void FingerMove(const SDL_TouchFingerEvent* event) {
 	#ifdef SDL_MOUSE_TOUCHID
 	if (event->touchID == SDL_MOUSE_TOUCHID) return;
 	#endif
 	if (event->fingerID != gMainFingerId) return;
+#ifdef __vita__
+	if (HandleFingerMoveAsHoldToDrag((int)event->x, (int)event->y)) return;
+#endif
 	gfIsUsingTouch = true;
 
 	SetSafeMousePosition((int)event->x, (int)event->y);
@@ -297,6 +370,9 @@ void FingerDown(const SDL_TouchFingerEvent* event) {
 	gfIsUsingTouch = true;
 
 	SetSafeMousePosition((int)event->x, (int)event->y);
+#ifdef __vita__
+	RememberFingerDown((int)event->x, (int)event->y);
+#endif
 
 	gMainFingerState.handleDown();
 }
@@ -306,6 +382,9 @@ void FingerUp(const SDL_TouchFingerEvent* event) {
 	if (event->touchID == SDL_MOUSE_TOUCHID) return;
 	#endif
 	if (event->fingerID != gMainFingerId) return;
+#ifdef __vita__
+	if (HandleFingerUpAsHoldToDrag((int)event->x, (int)event->y)) return;
+#endif
 	gfIsUsingTouch = true;
 
 	SetSafeMousePosition((int)event->x, (int)event->y);

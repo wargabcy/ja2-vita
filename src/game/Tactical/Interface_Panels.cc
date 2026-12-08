@@ -1,4 +1,7 @@
 #include "Interface_Panels.h"
+#ifdef __vita__
+#include "../../vita/VitaBottomBackground.h"
+#endif
 #include "Animation_Control.h"
 #include "Assignments.h"
 #include "Boxing.h"
@@ -861,6 +864,15 @@ static void FillEmptySpaceAtBottom()
 	}
 }
 
+#ifdef __vita__
+static void VitaFillEmptySpaceAtBottom(INT16 const panelTopY)
+{
+	if (g_ui.isBigScreen() && VitaBottomBackground_DrawSides(guiSAVEBUFFER, INTERFACE_START_X,
+			INTERFACE_START_X + g_ui.m_teamPanelWidth, panelTopY)) return;
+	FillEmptySpaceAtBottom();
+}
+#endif
+
 /** Fill up some space with a textured space filler */
 static void DrawFillerOnSurface(SGPVSurface* vsSurface, SGPBox const &dest)
 {
@@ -904,7 +916,11 @@ void InitializeSMPanel()
 	guiSMObjects  = AddVideoObjectFromFile(INTERFACEDIR "/inventory_gold_front.sti");
 	guiSMObjects2 = AddVideoObjectFromFile(INTERFACEDIR "/inv_frn.sti");
 
+#ifdef __vita__
+	VitaFillEmptySpaceAtBottom(INV_INTERFACE_START_Y);
+#else
 	FillEmptySpaceAtBottom();
+#endif
 
 	// INit viewport region
 	// Set global mouse regions
@@ -2297,7 +2313,11 @@ void InitializeTEAMPanel()
 	guiTEAMObjects = AddVideoObjectFromFile(INTERFACEDIR "/gold_front.sti");
 	guiVEHINV      = AddVideoObjectFromFile(INTERFACEDIR "/inventor.sti");
 
+#ifdef __vita__
+	VitaFillEmptySpaceAtBottom(INTERFACE_START_Y);
+#else
 	FillEmptySpaceAtBottom();
+#endif
 
 	// Create buttons
 	CreateTEAMPanelButtons();
@@ -2476,8 +2496,12 @@ void RenderTEAMPanel(DirtyLevel const dirty_level)
 			dx += TM_INV_HAND_SEP;
 		}
 
+#ifdef __vita__
+		RestoreExternBackgroundRect(0, INTERFACE_START_Y, SCREEN_WIDTH, SCREEN_HEIGHT - INTERFACE_START_Y);
+#else
 		RestoreExternBackgroundRect(INTERFACE_START_X, INTERFACE_START_Y, SCREEN_WIDTH - INTERFACE_START_X,
 						SCREEN_HEIGHT - INTERFACE_START_Y);
+#endif
 
 		RenderTownIDString();
 	}
@@ -3286,6 +3310,34 @@ SOLDIERTYPE* FindNextMercInTeamPanel(SOLDIERTYPE* const prev)
 	}
 	return seen_prev && before ? before : prev;
 }
+
+#ifdef __vita__
+SOLDIERTYPE* FindPrevMercInTeamPanel(SOLDIERTYPE* const next)
+{
+	SOLDIERTYPE* last_before_next = 0;
+	SOLDIERTYPE* last_overall     = 0;
+	bool         seen_next        = false;
+	for (TeamPanelSlot& i : gTeamPanel)
+	{
+		SOLDIERTYPE* const s = i.merc;
+		if (!s) continue;
+
+		if (s == next)
+		{
+			seen_next = true;
+			continue;
+		}
+
+		if (!OK_CONTROLLABLE_MERC(s))            continue;
+		if (!OK_INTERRUPT_MERC(s))               continue;
+		if (s->bAssignment != next->bAssignment) continue;
+		if (!seen_next) last_before_next = s;
+		last_overall = s;
+	}
+	if (last_before_next) return last_before_next;
+	return last_overall ? last_overall : next;
+}
+#endif
 
 
 void DisableTacticalTeamPanelButtons(BOOLEAN fDisable)

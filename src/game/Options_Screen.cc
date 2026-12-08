@@ -35,6 +35,9 @@
 #include "VSurface.h"
 #include "WorldMan.h"
 #include "UILayout.h"
+#ifdef __vita__
+#include "../vita/VitaSettingsPanel.h"
+#endif
 
 #include <string_theory/string>
 
@@ -140,6 +143,10 @@ static GUIButtonRef guiOptGotoSaveGameBtn;
 static GUIButtonRef guiOptGotoLoadGameBtn;
 static GUIButtonRef guiQuitButton;
 static GUIButtonRef guiDoneButton;
+#ifdef __vita__
+static GUIButtonRef guiVitaSettingsButton;
+static void BtnVitaSettingsCallback(GUI_BUTTON* btn, UINT32 reason);
+#endif
 
 
 //checkbox to toggle tracking mode on or off
@@ -193,6 +200,11 @@ ScreenID OptionsScreenHandle()
 	}
 
 	//Render the active slider bars
+#ifdef __vita__
+	if (VitaSettingsPanel_IsOpen())
+		VitaSettingsPanel_Render();
+	else
+#endif
 	RenderAllSliderBars();
 
 	// render buttons marked dirty
@@ -224,6 +236,15 @@ static GUIButtonRef MakeButton(INT16 x, GUI_CALLBACK click, const ST::string& te
 
 
 static void BtnOptGotoSaveGameCallback(GUI_BUTTON* btn, UINT32 reason);
+#ifdef __vita__
+static INT16 VitaBottomButtonX(int index)
+{
+	constexpr int BUTTON_COUNT = 5;
+	INT16 const w = GetDimensionsOfButtonPic(giOptionsButtonImages)->w;
+	INT16 const gap = (640 - BUTTON_COUNT * w) / (BUTTON_COUNT + 1);
+	return STD_SCREEN_X + gap + index * (w + gap);
+}
+#endif
 static void BtnOptGotoLoadGameCallback(GUI_BUTTON* btn, UINT32 reason);
 static void BtnOptQuitCallback(GUI_BUTTON* btn, UINT32 reason);
 static void BtnDoneCallback(GUI_BUTTON* btn, UINT32 reason);
@@ -261,16 +282,27 @@ static void EnterOptionsScreen(void)
 	giOptionsButtonImages = LoadButtonImage(INTERFACEDIR "/optionscreenaddons.sti", 2, 3);
 
 	//Save game button
+#ifdef __vita__
+	guiOptGotoSaveGameBtn = MakeButton(VitaBottomButtonX(0), BtnOptGotoSaveGameCallback, zOptionsText[OPT_SAVE_GAME]);
+#else
 	guiOptGotoSaveGameBtn = MakeButton(OPT_SAVE_BTN_X, BtnOptGotoSaveGameCallback, zOptionsText[OPT_SAVE_GAME]);
+#endif
 	guiOptGotoSaveGameBtn->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_HATCHED);
 	if( guiPreviousOptionScreen == MAINMENU_SCREEN || !CanGameBeSaved() || gGameOptions.ubGameSaveMode == DIF_DEAD_IS_DEAD )
 	{
 		DisableButton( guiOptGotoSaveGameBtn );
 	}
 
+#ifdef __vita__
+	guiOptGotoLoadGameBtn = MakeButton(VitaBottomButtonX(1), BtnOptGotoLoadGameCallback, zOptionsText[OPT_LOAD_GAME]);
+	guiQuitButton         = MakeButton(VitaBottomButtonX(2), BtnOptQuitCallback,         zOptionsText[OPT_MAIN_MENU]);
+	guiVitaSettingsButton = MakeButton(VitaBottomButtonX(3), BtnVitaSettingsCallback,    "Vita");
+	guiDoneButton         = MakeButton(VitaBottomButtonX(4), BtnDoneCallback,            zOptionsText[OPT_DONE]);
+#else
 	guiOptGotoLoadGameBtn = MakeButton(OPT_LOAD_BTN_X, BtnOptGotoLoadGameCallback, zOptionsText[OPT_LOAD_GAME]);
 	guiQuitButton         = MakeButton(OPT_QUIT_BTN_X, BtnOptQuitCallback,         zOptionsText[OPT_MAIN_MENU]);
 	guiDoneButton         = MakeButton(OPT_DONE_BTN_X, BtnDoneCallback,            zOptionsText[OPT_DONE]);
+#endif
 
 	// Toggle Boxes
 	UINT16 usTextHeight = GetFontHeight(OPT_MAIN_FONT);
@@ -388,6 +420,9 @@ static void ExitOptionsScreen(void)
 	RemoveButton( guiOptGotoLoadGameBtn );
 	RemoveButton( guiQuitButton );
 	RemoveButton( guiDoneButton );
+#ifdef __vita__
+	RemoveButton( guiVitaSettingsButton );
+#endif
 
 	UnloadButtonImage(giOptionsButtonImages);
 
@@ -506,6 +541,13 @@ static void GetOptionsScreenUserInput(void)
 	{
 		if( !HandleTextInput( &Event ) && Event.usEvent == KEY_DOWN )
 		{
+#ifdef __vita__
+			if (VitaSettingsPanel_IsOpen())
+			{
+				if (Event.usParam == SDLK_ESCAPE) VitaSettingsPanel_Close();
+				continue;
+			}
+#endif
 			switch( Event.usParam )
 			{
 				case SDLK_ESCAPE: SetOptionsExitScreen(guiPreviousOptionScreen); break;
@@ -579,6 +621,32 @@ static void BtnDoneCallback(GUI_BUTTON* btn, UINT32 reason)
 		SetOptionsExitScreen(guiPreviousOptionScreen);
 	}
 }
+
+
+#ifdef __vita__
+static void SetOptionsScreenButtonsVisible(bool visible)
+{
+	GUIButtonRef const buttons[] = { guiOptGotoSaveGameBtn, guiOptGotoLoadGameBtn, guiQuitButton, guiVitaSettingsButton, guiDoneButton };
+	for (GUIButtonRef b : buttons) visible ? b->Show() : b->Hide();
+	for (GUIButtonRef b : guiOptionsToggles) visible ? b->Show() : b->Hide();
+}
+
+static void RestoreOptionsAfterVitaPanel()
+{
+	BltVideoSurface(FRAME_BUFFER, guiSAVEBUFFER, 0, 0, NULL);
+	InvalidateScreen();
+	SetOptionsScreenButtonsVisible(true);
+	gfRedrawOptionsScreen = TRUE;
+}
+
+static void BtnVitaSettingsCallback(GUI_BUTTON*, UINT32 const reason)
+{
+	if (!(reason & MSYS_CALLBACK_REASON_POINTER_UP)) return;
+	SetOptionsScreenButtonsVisible(false);
+	VitaSettingsPanel_Open(RestoreOptionsAfterVitaPanel);
+	gfRedrawOptionsScreen = TRUE;
+}
+#endif
 
 
 static void HandleOptionToggle(UINT8 button_id, bool state, bool down, bool play_sound);

@@ -241,7 +241,11 @@ BOOLEAN SetCurrentCursorFromDatabase(UINT32 uiCursorIndex)
 			const CursorData* pCurData = &gpCursorDatabase[uiCursorIndex];
 
 			// Disable specific pointing cursors on touch devices
+#ifdef __vita__
+			if (false) {
+#else
 			if (pCurData->fHideOnTouch && IsUsingTouch()) {
+#endif
 				uiCursorIndex = VIDEO_NO_CURSOR;
 				guiOldSetCursor = VIDEO_NO_CURSOR;
 				SetMouseCursorProperties(0, 0, 0, 0);

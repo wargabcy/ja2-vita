@@ -32,6 +32,11 @@ namespace
 		microseconds readTime{};
 		size_t bytes = 0;
 		size_t largeBytes = 0;
+		unsigned opens = 0;
+		microseconds openTime{};
+		unsigned jsonFiles = 0;
+		microseconds jsonReadTime{};
+		microseconds jsonValidateTime{};
 	};
 	StepMark stepMark;
 	StepMark stepTotals;
@@ -50,6 +55,8 @@ VitaFileTimer::~VitaFileTimer()
 	{
 		frameIo.opens++;
 		frameIo.openTime += elapsed;
+		stepTotals.opens++;
+		stepTotals.openTime += elapsed;
 	}
 	else
 	{
@@ -105,16 +112,40 @@ VitaLargeReadTimer::~VitaLargeReadTimer()
 	}
 }
 
+VitaJsonTimer::VitaJsonTimer(VitaJsonPhase phase_)
+	: phase(phase_), start(steady_clock::now())
+{
+}
+
+VitaJsonTimer::~VitaJsonTimer()
+{
+	auto const elapsed = duration_cast<microseconds>(steady_clock::now() - start);
+	if (phase == VitaJsonPhase::ReadAndParse)
+	{
+		stepTotals.jsonFiles++;
+		stepTotals.jsonReadTime += elapsed;
+	}
+	else
+	{
+		stepTotals.jsonValidateTime += elapsed;
+	}
+}
+
 void VitaProfile_Step(const char* label)
 {
 	auto const now = steady_clock::now();
-	SLOGI("step {}: {} ms, {} reads {} KB, large reads {} KB in {} ms",
+	SLOGI("step {}: {} ms, {} reads {} KB, large reads {} KB in {} ms, {} opens {} ms, {} json read+parse {} ms validate {} ms",
 		label,
 		duration_cast<milliseconds>(now - stepMark.time).count(),
 		stepTotals.reads - stepMark.reads,
 		(stepTotals.bytes - stepMark.bytes) / 1024,
 		(stepTotals.largeBytes - stepMark.largeBytes) / 1024,
-		duration_cast<milliseconds>(stepTotals.readTime - stepMark.readTime).count());
+		duration_cast<milliseconds>(stepTotals.readTime - stepMark.readTime).count(),
+		stepTotals.opens - stepMark.opens,
+		duration_cast<milliseconds>(stepTotals.openTime - stepMark.openTime).count(),
+		stepTotals.jsonFiles - stepMark.jsonFiles,
+		duration_cast<milliseconds>(stepTotals.jsonReadTime - stepMark.jsonReadTime).count(),
+		duration_cast<milliseconds>(stepTotals.jsonValidateTime - stepMark.jsonValidateTime).count());
 	stepMark = stepTotals;
 	stepMark.time = steady_clock::now();
 }

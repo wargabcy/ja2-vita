@@ -123,6 +123,9 @@ SGPPoint gLastViewPortCursorPosition = SGPPoint{};
 void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 	// Never show touch ui on non-touch devices
 	if (!gfIsUsingTouch) return;
+#ifdef __vita__
+	return;
+#endif
 
 	if (gTacticalTouchUI) {
 		gTacticalTouchUI->changeMode(mode);

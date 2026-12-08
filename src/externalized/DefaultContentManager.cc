@@ -1,3 +1,9 @@
+#ifdef __vita__
+#include "../vita/VitaProfile.h"
+#define VITA_INIT_STEP(label) VitaProfile_Step(label)
+#else
+#define VITA_INIT_STEP(label)
+#endif
 #include "DefaultContentManager.h"
 
 #include "AIMListingModel.h"
@@ -899,6 +905,7 @@ bool DefaultContentManager::loadGameData()
 bool DefaultContentManager::loadGameData(TranslatableString::Loader& stringLoader, BinaryProfileData const& binaryData)
 {
 	loadPrioritizedData(stringLoader);
+	VITA_INIT_STEP("data: prioritized");
 
 	auto game_json = readJsonDataFileWithSchema("game.json");
 	m_gamePolicy = std::make_unique<DefaultGamePolicy>(game_json);
@@ -909,6 +916,7 @@ bool DefaultContentManager::loadGameData(TranslatableString::Loader& stringLoade
 	loadExplosiveCalibres();
 	loadSmokeEffects();
 	loadExplosionAnimations();
+	VITA_INIT_STEP("data: game.json + item prerequisites");
 
 	// Load all items
 	loadItems(stringLoader);
@@ -922,17 +930,22 @@ bool DefaultContentManager::loadGameData(TranslatableString::Loader& stringLoade
 	m_weapons = WeaponsContainer(m_items);
 	m_explosives = ExplosivesContainer(m_items);
 	m_armours = ArmoursContainer(m_items);
+	VITA_INIT_STEP("data: items");
 
 	loadArmyData();
 	loadMusic();
 	loadLightTemplates();
+	VITA_INIT_STEP("data: army, music, lights");
 
 	auto replacement_json = readJsonDataFileWithSchema("tactical-map-item-replacements.json");
 
 	m_mapItemReplacements = MapItemReplacementModel::deserialize(replacement_json, this);
+	VITA_INIT_STEP("data: map item replacements");
 
 	loadMercsData(binaryData, stringLoader);
+	VITA_INIT_STEP("data: mercs");
 	loadAllDealersAndInventory();
+	VITA_INIT_STEP("data: dealers");
 
 	auto imp_json = readJsonDataFileWithSchema("imp.json");
 	m_impPolicy = std::make_unique<DefaultIMPPolicy>(imp_json, this);
@@ -952,18 +965,25 @@ bool DefaultContentManager::loadGameData(TranslatableString::Loader& stringLoade
 
 	m_loadingScreenModel.reset(LoadingScreenModel::deserialize(loadScreensList, loadScreensMapping));
 	m_loadingScreenModel->validateData(this);
+	VITA_INIT_STEP("data: imp, sai, shipping, loading screens");
 
 	loadStringRes("strings/new-strings", m_newStrings);
 	loadStringRes("strings/strategic-map-land-types", m_landTypeStrings);
+	VITA_INIT_STEP("data: string res");
 
 	loadStrategicLayerData();
+	VITA_INIT_STEP("data: strategic layer");
 	loadTacticalLayerData();
+	VITA_INIT_STEP("data: tactical layer");
 	loadVehicles();
+	VITA_INIT_STEP("data: vehicles");
 
 	loadTranslationTable();
+	VITA_INIT_STEP("data: translation table");
 
 	m_scriptRecords.resize(NUM_PROFILES);
 	loadAllScriptRecords();
+	VITA_INIT_STEP("data: script records (npc binaries)");
 
 	auto langSuffix = L10n::GetSuffix(m_gameVersion, false);
 	std::unique_ptr<SGPFile> const translation { openGameResForReading(ST::format(
@@ -977,6 +997,7 @@ bool DefaultContentManager::loadGameData(TranslatableString::Loader& stringLoade
 		g_tooltipsRes = std::make_unique<L10n::L10n_tooltips>(tooltipsTranslation.get());
 	}
 
+	VITA_INIT_STEP("data: translations + tooltips");
 	loadMaxArmourPerClass();
 
 	return true;
@@ -1410,6 +1431,7 @@ void DefaultContentManager::loadAllScriptRecords()
 		m_scriptRecords[jsonProfileId] = NPCQuoteInfo::deserialize(element, this);
 	}
 
+	VITA_INIT_STEP("data: script records (json part)");
 	auto npcFiles = getAllScriptRecords();
 	for (auto& path : npcFiles) {
 		auto splitPath = path.split(PATH_SEPARATOR);

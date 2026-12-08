@@ -44,5 +44,18 @@ private:
 	std::chrono::steady_clock::time_point start;
 };
 
+enum class VitaJsonPhase { ReadAndParse, Validate };
+
+class VitaJsonTimer
+{
+public:
+	explicit VitaJsonTimer(VitaJsonPhase phase);
+	~VitaJsonTimer();
+
+private:
+	VitaJsonPhase phase;
+	std::chrono::steady_clock::time_point start;
+};
+
 void VitaProfile_Step(const char* label);
 void VitaProfile_FrameDone(std::chrono::steady_clock::time_point frameStart);

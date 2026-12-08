@@ -325,6 +325,9 @@ SOLDIERTYPE * CivilianGroupMemberChangesSides( SOLDIERTYPE * pAttacked );
 void CivilianGroupChangesSides( UINT8 ubCivilianGroup );
 
 void CycleVisibleEnemies( SOLDIERTYPE *pSrcSoldier );
+#ifdef __vita__
+void CycleVisibleEnemiesBackwards(SOLDIERTYPE* pSrcSoldier);
+#endif
 UINT8 CivilianGroupMembersChangeSidesWithinProximity( SOLDIERTYPE * pAttacked );
 
 void PauseAITemporarily( void );

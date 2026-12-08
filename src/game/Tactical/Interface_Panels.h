@@ -105,6 +105,9 @@ void HandleTacticalEffectsOfEquipmentChange(SOLDIERTYPE* s, UINT32 uiInvPos, UIN
 void FinishAnySkullPanelAnimations(void);
 
 SOLDIERTYPE* FindNextMercInTeamPanel(SOLDIERTYPE* prev);
+#ifdef __vita__
+SOLDIERTYPE* FindPrevMercInTeamPanel(SOLDIERTYPE* next);
+#endif
 
 void BeginKeyPanelFromKeyShortcut(void);
 

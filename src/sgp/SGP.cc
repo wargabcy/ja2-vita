@@ -1,6 +1,9 @@
 #ifdef __vita__
 #include "../vita/VitaInput.h"
 #include "../vita/VitaProfile.h"
+#define VITA_INIT_STEP(label) VitaProfile_Step(label)
+#else
+#define VITA_INIT_STEP(label)
 #endif
 #include "Button_System.h"
 #include "FPS.h"
@@ -408,6 +411,7 @@ int main(int argc, char* argv[])
 		}
 
 		cm->logConfiguration();
+		VITA_INIT_STEP("init: mark");
 
 		if (!cm->loadGameData())
 		{
@@ -415,12 +419,14 @@ int main(int argc, char* argv[])
 		}
 
 		GCM = cm;
+		VITA_INIT_STEP("init: loadGameData");
 
 		g_ui.recalculatePositions();
 
 		SLOGD("Initializing Video Manager");
 		InitializeVideoManager(scalingQuality, GCM->getGamePolicy()->target_fps);
 		VideoSetBrightness(brightness);
+		VITA_INIT_STEP("init: video manager");
 
 		#ifdef __ANDROID__
 			// On Android, always run fullscreen to hide system bars
@@ -435,11 +441,14 @@ int main(int argc, char* argv[])
 
 		SLOGD("Initializing Video Surface Manager");
 		InitializeVideoSurfaceManager();
+		VITA_INIT_STEP("init: video surface manager");
 
 		InitJA2SplashScreen();
+		VITA_INIT_STEP("init: splash screen");
 
 		SLOGD("Initializing Sound Manager");
 		InitializeSoundManager();
+		VITA_INIT_STEP("init: sound manager");
 
 		SLOGD("Initializing Random");
 		// Initialize random number generator
@@ -448,6 +457,7 @@ int main(int argc, char* argv[])
 		SLOGD("Initializing Game Manager");
 		// Initialize the Game
 		InitializeGame();
+		VITA_INIT_STEP("init: InitializeGame");
 
 		gfGameInitialized = TRUE;
 
