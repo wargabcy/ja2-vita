@@ -1,4 +1,56 @@
-# JA2 Stracciatella
+# Jagged Alliance 2 for PS Vita
+
+An unofficial PS Vita port of the classic 1999 tactics game *Jagged Alliance 2*, built on [JA2 Stracciatella](https://github.com/ja2-stracciatella/ja2-stracciatella). This is a **beta**: expect some bugs.
+
+## ⬇️ [Download the game (ja2.vpk)](https://github.com/wargabcy/ja2-vita/releases/latest/download/ja2.vpk)
+
+The link always gives you the newest version. You don't need a GitHub account.
+
+## What you need
+
+- A PS Vita with homebrew enabled (HENkaku or Enso) and **VitaShell** installed. If yours isn't set up yet, follow the guide at [vita.hacks.guide](https://vita.hacks.guide).
+- Your own copy of **Jagged Alliance 2** on a PC, bought on GOG or Steam (English version). The game's files are not included here.
+
+## How to install
+
+1. **Download** `ja2.vpk` with the link above.
+2. **Connect your Vita to the PC.** Open VitaShell on the Vita and press **SELECT** to turn on USB mode, then connect the cable. The memory card shows up on your PC like a USB drive.
+3. **Copy the VPK.** Put `ja2.vpk` into the `data` folder on the memory card.
+4. **Copy the game files.** On your PC, open the folder where Jagged Alliance 2 is installed. Inside it there is a folder called **Data**. On the memory card, create the folder `data/ja2` and copy the whole **Data** folder into it, so you end up with `data/ja2/Data`.
+5. **Disconnect safely.** Eject the memory card on your PC first, then press **○** on the Vita to leave USB mode.
+6. **Install.** In VitaShell, go to `ux0:data/`, select `ja2.vpk`, press **✕** and confirm.
+7. **Play.** A *Jagged Alliance 2* bubble appears on the home screen.
+
+To update later, download the new `ja2.vpk` and repeat steps 2, 3, 5 and 6. Your saves are kept.
+
+## Controls
+
+| Button | Action |
+|---|---|
+| Left stick | Move the cursor |
+| Right stick | Scroll the map |
+| ✕ / ○ | Left / right click |
+| △ / □ | Stand up / crouch down |
+| L / R | Previous / next merc |
+| START | Menu |
+| SELECT | End turn |
+| D-pad ↑ / ↓ | Run / sneak |
+| D-pad ← / → | Quick load / quick save |
+| Touch screen | Tap to click. Hold your finger still for half a second, then drag to select several mercs |
+
+You can change the buttons, CPU speed, cursor speed and more in the in-game **Vita settings**.
+
+## Found a bug?
+
+Please [open an issue](https://github.com/wargabcy/ja2-vita/issues). Describe what you were doing, and attach the file `ux0:data/ja2/ja2.log` from your memory card if you can.
+
+## For developers
+
+The Vita code is on the `vita-port` branch. Build steps are in [COMPILATION.md](COMPILATION.md). The license is the SFI Source Code License Agreement (non-commercial use only).
+
+---
+
+# About JA2 Stracciatella (the original project)
 
 [![GitHub CI](https://img.shields.io/github/actions/workflow/status/ja2-stracciatella/ja2-stracciatella/github-ci.yml?branch=master&label=GitHub%20CI&logo=github)](https://github.com/ja2-stracciatella/ja2-stracciatella/actions?query=workflow%3A%22GitHub+CI%22)
 [![AppVeyor](https://img.shields.io/appveyor/ci/ja2-stracciatella/ja2-stracciatella/master.svg?style=flat-square&logo=appveyor&label=AppVeyor)](https://ci.appveyor.com/project/ja2-stracciatella/ja2-stracciatella)
