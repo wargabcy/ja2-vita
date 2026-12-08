@@ -13,15 +13,11 @@ The link always gives you the newest version. You don't need a GitHub account.
 
 ## How to install
 
-1. **Download** `ja2.vpk` with the link above.
-2. **Connect your Vita to the PC.** Open VitaShell on the Vita and press **SELECT** to turn on USB mode, then connect the cable. The memory card shows up on your PC like a USB drive.
-3. **Copy the VPK.** Put `ja2.vpk` into the `data` folder on the memory card.
-4. **Copy the game files.** On your PC, open the folder where Jagged Alliance 2 is installed. Inside it there is a folder called **Data**. On the memory card, create the folder `data/ja2` and copy the whole **Data** folder into it, so you end up with `data/ja2/Data`.
-5. **Disconnect safely.** Eject the memory card on your PC first, then press **○** on the Vita to leave USB mode.
-6. **Install.** In VitaShell, go to `ux0:data/`, select `ja2.vpk`, press **✕** and confirm.
-7. **Play.** A *Jagged Alliance 2* bubble appears on the home screen.
+1. **Install the game.** Download `ja2.vpk` with the link above, put it anywhere on your Vita, and install it with VitaShell.
+2. **Copy the game files.** On your PC, open the folder where Jagged Alliance 2 is installed. Only the folder called **Data** is needed. Copy it to `ux0:data/ja2/` on your Vita, so you end up with `ux0:data/ja2/Data`.
+3. **Play.** Start *Jagged Alliance 2* from its bubble on the home screen.
 
-To update later, download the new `ja2.vpk` and repeat steps 2, 3, 5 and 6. Your saves are kept.
+To update later, just install the new `ja2.vpk`. Your saves and the game files are kept.
 
 ## Controls
 
