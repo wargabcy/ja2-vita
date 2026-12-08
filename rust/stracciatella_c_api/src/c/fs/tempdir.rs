@@ -12,6 +12,17 @@ pub struct TempDir {
     inner: fs::TempDir,
 }
 
+#[cfg(target_os = "vita")]
+const VITA_TEMP_DIR: &str = "temp";
+
+#[cfg(target_os = "vita")]
+fn vita_fixed_temp_dir(builder: &mut fs::TempBuilder) -> Result<fs::TempDir, String> {
+    let _ = std::fs::remove_dir_all(VITA_TEMP_DIR);
+    builder.prefix(VITA_TEMP_DIR);
+    builder.rand_bytes(0);
+    builder.tempdir_in(".").map_err(|e| e.to_string())
+}
+
 /// Attempts to create a temporary directory inside the temporary directory of the operating system.
 /// Returns null on error.
 /// Sets the rust error.
@@ -31,7 +42,7 @@ pub extern "C" fn TempDir_create() -> *mut TempDir {
             .and_then(|v| builder.tempdir_in(v).map_err(|e| e.to_string()))
     };
     #[cfg(target_os = "vita")]
-    let tempdir = builder.tempdir_in(".").map_err(|e| e.to_string());
+    let tempdir = vita_fixed_temp_dir(&mut builder);
     #[cfg(not(any(target_os = "android", target_os = "vita")))]
     let tempdir = builder.tempdir().map_err(|e| e.to_string());
 
