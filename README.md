@@ -35,6 +35,15 @@ To update later, just install the new `ja2.vpk`. Your saves and the game files a
 | Touch screen | Tap to click. Hold your finger still for half a second, then drag to select several mercs |
 
 You can change the buttons, CPU speed, cursor speed and more in the in-game **Vita settings**.
+Text too small? Turn on **Bigger text** there and restart the game.
+
+## What's new
+
+- **v0.1.2 beta:** new **Bigger text** option in the Vita settings. Everything is drawn about 13% bigger and stretched to the full screen. Off by default; applies after a restart.
+- **v0.1.1 beta:** the game no longer leaves a new `ja2-stracciatella-...` folder in `ux0:data/ja2/` each time it is closed. Old ones can be deleted by hand (keep the `.ja2` folder: your saves are in it).
+- **v0.1 beta:** first release.
+
+All versions and downloads: [Releases](https://github.com/wargabcy/ja2-vita/releases).
 
 ## Found a bug?
 
