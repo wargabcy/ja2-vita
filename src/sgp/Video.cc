@@ -20,6 +20,7 @@
 #include <algorithm>
 #ifdef __vita__
 #include "../vita/VitaProfile.h"
+#include "../vita/VitaUserSettings.h"
 #endif
 #include <chrono>
 #include <stdexcept>
@@ -107,9 +108,15 @@ void InitializeVideoManager(const VideoScaleQuality quality, const int32_t targe
 	ScaleQuality = quality;
 	g_window_flags |= SDL_WINDOW_RESIZABLE;
 
+#ifdef __vita__
+	g_game_window = SDL_CreateWindow(APPLICATION_NAME,
+					VITA_DISPLAY_WIDTH, VITA_DISPLAY_HEIGHT,
+					g_window_flags);
+#else
 	g_game_window = SDL_CreateWindow(APPLICATION_NAME,
 					SCREEN_WIDTH, SCREEN_HEIGHT,
 					g_window_flags);
+#endif
 
 	GameRenderer = SDL_CreateRenderer(g_game_window, nullptr);
 	SDL_SetRenderLogicalPresentation(GameRenderer, SCREEN_WIDTH, SCREEN_HEIGHT, SDL_LOGICAL_PRESENTATION_LETTERBOX);

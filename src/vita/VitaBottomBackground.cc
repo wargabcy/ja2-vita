@@ -63,11 +63,11 @@ ChosenImage ImageForHeight(int height)
 	return { MercPanelImage(), MERC_PANEL_IMAGE.height };
 }
 
-void BlitColumns(SGPVSurface* dst, SGPVSurface* src, int x, int width, int dstY, int srcY, int height)
+void BlitColumns(SGPVSurface* dst, SGPVSurface* src, int dstX, int srcX, int width, int dstY, int srcY, int height)
 {
 	if (width <= 0 || height <= 0) return;
-	SGPBox const rect = { UINT16(x), UINT16(srcY), UINT16(width), UINT16(height) };
-	BltVideoSurface(dst, src, x, dstY, &rect);
+	SGPBox const rect = { UINT16(srcX), UINT16(srcY), UINT16(width), UINT16(height) };
+	BltVideoSurface(dst, src, dstX, dstY, &rect);
 }
 
 }
@@ -80,7 +80,8 @@ bool VitaBottomBackground_DrawSides(SGPVSurface* dst, int leftWidth, int rightX,
 	int const shown = std::min(areaHeight, image.height);
 	int const srcY  = image.height - shown;
 	int const dstY  = SCREEN_HEIGHT - shown;
-	BlitColumns(dst, image.surface, 0, std::min(leftWidth, IMAGE_WIDTH), dstY, srcY, shown);
-	BlitColumns(dst, image.surface, rightX, IMAGE_WIDTH - rightX, dstY, srcY, shown);
+	int const rightWidth = std::min(SCREEN_WIDTH - rightX, IMAGE_WIDTH);
+	BlitColumns(dst, image.surface, 0, 0, std::min(leftWidth, IMAGE_WIDTH), dstY, srcY, shown);
+	BlitColumns(dst, image.surface, rightX, IMAGE_WIDTH - rightWidth, rightWidth, dstY, srcY, shown);
 	return true;
 }

@@ -83,6 +83,7 @@ GUIButtonRef g_cpuButton;
 GUIButtonRef g_rearButton;
 GUIButtonRef g_impValue;
 GUIButtonRef g_cursorSpeedValue;
+GUIButtonRef g_biggerTextButton;
 GUIButtonRef g_stickButton;
 GUIButtonRef g_actionValue[VITA_BUTTON_COUNT];
 
@@ -96,6 +97,13 @@ ST::string CpuText() { return ST::format("{} MHz", VitaUserSettings_Get().cpuMhz
 ST::string RearText() { return VitaUserSettings_Get().rearTouch ? "On" : "Off"; }
 ST::string ImpText() { return ST::format("{}", unsigned(VitaUserSettings_Get().impMaxCharacters)); }
 ST::string CursorSpeedText() { return ST::format("{}", unsigned(VitaUserSettings_Get().cursorSpeed)); }
+bool BiggerTextRunning() { return SCREEN_WIDTH == VITA_BIGGER_TEXT_WIDTH; }
+bool BiggerTextNeedsRestart() { return VitaUserSettings_Get().biggerText != BiggerTextRunning(); }
+ST::string BiggerTextText()
+{
+	ST::string const state = VitaUserSettings_Get().biggerText ? "On" : "Off";
+	return BiggerTextNeedsRestart() ? state + " (restart)" : state;
+}
 ST::string StickText() { return VitaUserSettings_Get().swapSticks ? "Left: scroll, right: cursor" : "Left: cursor, right: scroll"; }
 ST::string ActionText(int button) { return VitaAction_Label(VitaUserSettings_Get().buttonAction[button]); }
 
@@ -108,6 +116,7 @@ void RefreshValues()
 		g_rearButton->SpecifyText(RearText());
 		g_impValue->SpecifyText(ImpText());
 		g_cursorSpeedValue->SpecifyText(CursorSpeedText());
+		g_biggerTextButton->SpecifyText(BiggerTextText());
 		return;
 	}
 	g_stickButton->SpecifyText(StickText());
@@ -129,6 +138,7 @@ void ToggleCpu(VitaUserSettings& s)
 
 void ToggleRear(VitaUserSettings& s) { s.rearTouch = !s.rearTouch; }
 void ToggleSticks(VitaUserSettings& s) { s.swapSticks = !s.swapSticks; }
+void ToggleBiggerText(VitaUserSettings& s) { s.biggerText = !s.biggerText; }
 
 bool Clicked(UINT32 reason) { return reason & MSYS_CALLBACK_REASON_POINTER_UP; }
 
@@ -137,6 +147,7 @@ void ShowPage(Page page);
 void CpuCallback(GUI_BUTTON*, UINT32 reason) { if (Clicked(reason)) ChangeAndSave(ToggleCpu); }
 void RearCallback(GUI_BUTTON*, UINT32 reason) { if (Clicked(reason)) ChangeAndSave(ToggleRear); }
 void SticksCallback(GUI_BUTTON*, UINT32 reason) { if (Clicked(reason)) ChangeAndSave(ToggleSticks); }
+void BiggerTextCallback(GUI_BUTTON*, UINT32 reason) { if (Clicked(reason)) ChangeAndSave(ToggleBiggerText); }
 void ControlsCallback(GUI_BUTTON*, UINT32 reason) { if (Clicked(reason)) ShowPage(Page::Controls); }
 void BackCallback(GUI_BUTTON*, UINT32 reason) { if (Clicked(reason)) ShowPage(Page::Main); }
 void DoneCallback(GUI_BUTTON*, UINT32 reason) { if (Clicked(reason)) VitaSettingsPanel_Close(); }
@@ -215,7 +226,8 @@ void CreateMainPage()
 	g_rearButton = AddButton(RearText(), MAIN_VALUE_X, MainRowY(1), MAIN_VALUE_W, RearCallback);
 	g_impValue         = AddStepper(ImpText(),         MainRowY(2), ImpFewerCallback,     ImpMoreCallback);
 	g_cursorSpeedValue = AddStepper(CursorSpeedText(), MainRowY(3), CursorSlowerCallback, CursorFasterCallback);
-	AddButton("Controls...", MAIN_VALUE_X, MainRowY(4), MAIN_VALUE_W, ControlsCallback);
+	g_biggerTextButton = AddButton(BiggerTextText(), MAIN_VALUE_X, MainRowY(4), MAIN_VALUE_W, BiggerTextCallback);
+	AddButton("Controls...", MAIN_VALUE_X, MainRowY(5), MAIN_VALUE_W, ControlsCallback);
 	AddBottomButton("Done", 0, 1, DoneCallback);
 }
 
@@ -277,12 +289,13 @@ void DrawHint(ST::string const& text)
 
 void DrawMainPageText()
 {
-	DrawHint("Changes apply immediately.");
+	DrawHint("Changes apply immediately, except Bigger text, which applies after restarting the game.");
 	DrawLabel("CPU clock", MAIN_LABEL_X, MainRowY(0));
 	DrawLabel("Rear touch pad", MAIN_LABEL_X, MainRowY(1));
 	DrawLabel("I.M.P. mercs", MAIN_LABEL_X, MainRowY(2));
 	DrawLabel("Stick cursor speed", MAIN_LABEL_X, MainRowY(3));
-	DrawLabel("Buttons and sticks", MAIN_LABEL_X, MainRowY(4));
+	DrawLabel("Bigger text", MAIN_LABEL_X, MainRowY(4));
+	DrawLabel("Buttons and sticks", MAIN_LABEL_X, MainRowY(5));
 }
 
 void DrawControlsPageText()

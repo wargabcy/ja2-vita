@@ -8,6 +8,10 @@ constexpr uint8_t VITA_IMP_MIN = 1;
 constexpr uint8_t VITA_IMP_MAX = 18;
 constexpr uint8_t VITA_CURSOR_SPEED_MIN = 1;
 constexpr uint8_t VITA_CURSOR_SPEED_MAX = 10;
+constexpr uint16_t VITA_DISPLAY_WIDTH = 960;
+constexpr uint16_t VITA_DISPLAY_HEIGHT = 544;
+constexpr uint16_t VITA_BIGGER_TEXT_WIDTH = 848;
+constexpr uint16_t VITA_BIGGER_TEXT_HEIGHT = 480;
 
 enum class VitaAction : uint8_t
 {
@@ -30,6 +34,7 @@ struct VitaUserSettings
 	uint8_t impMaxCharacters = 1;
 	uint8_t cursorSpeed = 5;
 	bool swapSticks = false;
+	bool biggerText = false;
 	VitaAction buttonAction[VITA_BUTTON_COUNT]{};
 };
 
@@ -41,3 +46,4 @@ VitaAction VitaAction_Next(VitaAction action, int direction);
 VitaUserSettings& VitaUserSettings_Get();
 void VitaUserSettings_Save();
 void VitaUserSettings_ApplyCpuClock();
+void VitaUserSettings_ApplyScreenSize(uint16_t& width, uint16_t& height);

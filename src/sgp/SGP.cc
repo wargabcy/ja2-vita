@@ -1,6 +1,7 @@
 #ifdef __vita__
 #include "../vita/VitaInput.h"
 #include "../vita/VitaProfile.h"
+#include "../vita/VitaUserSettings.h"
 #define VITA_INIT_STEP(label) VitaProfile_Step(label)
 #else
 #define VITA_INIT_STEP(label)
@@ -367,6 +368,9 @@ int main(int argc, char* argv[])
 
 		uint16_t width = EngineOptions_getResolutionX(params.get());
 		uint16_t height = EngineOptions_getResolutionY(params.get());
+#ifdef __vita__
+		VitaUserSettings_ApplyScreenSize(width, height);
+#endif
 		g_ui.setScreenSize(width, height);
 
 		if (EngineOptions_shouldRunUnittests(params.get())) {
@@ -383,6 +387,9 @@ int main(int argc, char* argv[])
 		setGameVersion(version);
 
 		VideoScaleQuality scalingQuality = EngineOptions_getScalingQuality(params.get());
+#ifdef __vita__
+		if (VitaUserSettings_Get().biggerText) scalingQuality = VideoScaleQuality::LINEAR;
+#endif
 
 		FLOAT brightness = EngineOptions_getBrightness(params.get());
 

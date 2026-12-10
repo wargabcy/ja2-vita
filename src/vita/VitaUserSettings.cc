@@ -131,6 +131,7 @@ VitaUserSettings LoadFromFile()
 		s.rearTouch = obj.getOptionalBool("rear_touch", s.rearTouch);
 		s.impMaxCharacters = uint8_t(std::clamp<unsigned>(obj.getOptionalUInt("imp_max_characters", s.impMaxCharacters), VITA_IMP_MIN, VITA_IMP_MAX));
 		s.cursorSpeed = uint8_t(std::clamp<unsigned>(obj.getOptionalUInt("cursor_speed", s.cursorSpeed), VITA_CURSOR_SPEED_MIN, VITA_CURSOR_SPEED_MAX));
+		s.biggerText = obj.getOptionalBool("bigger_text", s.biggerText);
 		LoadBindings(obj, s);
 	}
 	catch (std::exception const& e)
@@ -165,6 +166,7 @@ void VitaUserSettings_Save()
 	obj.set("imp_max_characters", JsonValue(unsigned(s.impMaxCharacters)));
 	obj.set("cursor_speed", JsonValue(unsigned(s.cursorSpeed)));
 	obj.set("swap_sticks", JsonValue(s.swapSticks));
+	obj.set("bigger_text", JsonValue(s.biggerText));
 	for (int i = 0; i < VITA_BUTTON_COUNT; ++i) obj.set(BUTTONS[i].key, JsonValue(ACTIONS[int(s.buttonAction[i])].id));
 	ST::string const text = obj.toValue().serialize(true);
 	FILE* f = fopen(SETTINGS_FILE, "wb");
@@ -180,6 +182,13 @@ void VitaUserSettings_Save()
 void VitaUserSettings_ApplyCpuClock()
 {
 	SetArmClock(VitaUserSettings_Get().cpuMhz);
+}
+
+void VitaUserSettings_ApplyScreenSize(uint16_t& width, uint16_t& height)
+{
+	if (!VitaUserSettings_Get().biggerText) return;
+	width = VITA_BIGGER_TEXT_WIDTH;
+	height = VITA_BIGGER_TEXT_HEIGHT;
 }
 
 char const* VitaAction_Label(VitaAction action)
