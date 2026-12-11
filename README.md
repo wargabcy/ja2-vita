@@ -39,6 +39,7 @@ Text too small? Turn on **Bigger text** there and restart the game.
 
 ## What's new
 
+- **v0.1.3 beta:** fixed quick load (D-pad ←) doing nothing after you had saved from the menu.
 - **v0.1.2 beta:** new **Bigger text** option in the Vita settings. Everything is drawn about 13% bigger and stretched to the full screen. Off by default; applies after a restart.
 - **v0.1.1 beta:** the game no longer leaves a new `ja2-stracciatella-...` folder in `ux0:data/ja2/` each time it is closed. Old ones can be deleted by hand (keep the `.ja2` folder: your saves are in it).
 - **v0.1 beta:** first release.
