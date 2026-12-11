@@ -1407,6 +1407,9 @@ void DoDeadIsDeadSave()
 
 void DoQuickLoad()
 {
+#ifdef __vita__
+	gfSaveGame = FALSE;
+#endif
 	// Reload saves
 	InitSaveGameArray();
 
